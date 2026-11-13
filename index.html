@@ -163,6 +163,7 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
     </div>
     <div class="err" id="startErr"></div>
     <p class="small" style="text-align:center;margin:8px 0 0">순위는 <b>실수가 적은 순</b> → 같으면 <b>시간이 빠른 순</b>이에요.</p>
+    <div style="text-align:center;margin-top:14px"><button class="ghost small" id="bTeacher" style="padding:6px 12px">🔑 선생님</button></div>
   </div>
 </div>
 
@@ -357,13 +358,16 @@ function teacherInit() {
   const T = {pw: '', authed: false, rows: [], cls: '', qs: null, msg: ''};
   try { T.pw = sessionStorage.getItem('he-tpw') || ''; } catch (e) {}
   const card = $('#tCard');
+  const back = () => { try { sessionStorage.removeItem('he-tpw'); } catch (e) {} location.hash = ''; };
 
   function login() {
     card.innerHTML = `<h2 class="serif" style="margin:0 0 6px">🏚️ 폐가 탈출 · 교사 모드</h2>
       <p class="small">${SHEET_URL ? '교사 암호를 입력하세요.' : '연습 모드: 이 기기에서 한 기록만 보여요. (암호 없이 들어가기)'}</p>
       <form id="tl" class="row" style="margin-top:10px"><input class="t" id="tpw" type="password" placeholder="교사 암호" style="flex:3"><button class="big" style="margin:0;flex:1">들어가기</button></form>
-      <div class="err" id="terr"></div>`;
-    $('#tl').onsubmit = e => { e.preventDefault(); T.pw = $('#tpw').value.trim(); if (T.pw || !SHEET_URL) enter(); };
+      <div class="err" id="terr"></div>
+      <div style="text-align:center;margin-top:8px"><button class="ghost small" data-back>← 게임 화면으로</button></div>`;
+    card.querySelector('[data-back]').onclick = back;
+    $('#tl').onsubmit = e => { e.preventDefault(); T.pw = $('#tpw').value.trim(); if (T.pw || !SHEET_URL) { const b = $('#tl button'); b.disabled = true; b.textContent = '확인 중…'; enter(); } };
     $('#tpw').focus();
   }
   async function enter() {
@@ -373,7 +377,7 @@ function teacherInit() {
       draw();
     } catch (e) {
       try { sessionStorage.removeItem('he-tpw'); } catch (er) {}
-      login(); $('#terr').textContent = e.message === 'pw' ? '암호가 틀렸어요.' : '불러오지 못했어요: ' + e.message;
+      login(); $('#terr').textContent = e.message === 'pw' ? '암호가 틀렸어요.' : (e.name === 'AbortError' ? '응답이 없어요. 인터넷 연결을 확인하고 다시 눌러 주세요.' : '불러오지 못했어요: ' + e.message);
     }
   }
   async function refresh() {
@@ -392,7 +396,7 @@ function teacherInit() {
     const list = T.rows.filter(r => T.cls === '전체' || classOf(r.no) === T.cls).sort((x, y) => x.mistakes - y.mistakes || x.ms - y.ms);
     const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
     const qs = T.qs || DEFAULT_Q;
-    card.innerHTML = `<div class="qhead"><h2 class="serif" style="margin:0">🏚️ 폐가 탈출 · 반별 순위</h2><button class="ghost" id="tRef">🔄 새로고침</button></div>
+    card.innerHTML = `<div class="qhead"><h2 class="serif" style="margin:0">🏚️ 폐가 탈출 · 반별 순위</h2><div class="btnrow" style="margin:0"><button class="ghost" id="tRef">🔄 새로고침</button><button class="ghost" data-back>← 게임으로</button></div></div>
       <p class="small">학번 앞 3자리로 반을 나눠요 (예: 30315 → 3학년 3반). 실수가 적은 순, 같으면 시간이 빠른 순. 학생마다 <b>가장 좋은 기록</b>만 남고 도전 횟수가 쌓여요.${SHEET_URL ? '' : ' <b>(연습 모드: 이 기기 기록만)</b>'}</p>
       <div class="tabs">${classes.map(c => `<button class="tab ${c === T.cls ? 'on' : ''}" data-cls="${c}">${c.replace('-', '학년 ')}반</button>`).join('')}<button class="tab ${T.cls === '전체' ? 'on' : ''}" data-cls="전체">전체</button></div>
       ${list.length ? `<div style="overflow-x:auto"><table><thead><tr><th>순위</th><th>학번</th><th>이름</th><th>실수</th><th>시간</th><th>🪙 금화</th><th>💡 힌트</th><th>도전</th><th>기록한 때</th><th></th></tr></thead><tbody>
@@ -408,6 +412,7 @@ function teacherInit() {
         <div class="btnrow"><button class="big" id="tSaveQ" style="margin:0;flex:1">저장</button>${T.qs ? '<button class="ghost" id="tResetQ">기본 문제로 되돌리기</button>' : ''}</div>
         <div class="err" id="tQErr"></div>
       </div>`;
+    card.querySelector('[data-back]').onclick = back;
     card.querySelectorAll('[data-cls]').forEach(b => b.onclick = () => { T.cls = b.dataset.cls; draw(); });
     card.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       if (!confirm(b.dataset.del + ' 기록을 지울까요?')) return;
@@ -1189,6 +1194,7 @@ function gameInit() {
   }
   $('#start').classList.remove('hidden');
   $('#bResume').onclick = begin;
+  $('#bTeacher').onclick = () => { location.hash = '#teacher'; };
   $('#bReset').onclick = () => { if (!confirm('지금 기록을 지우고 처음부터 할까요?')) return; try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
   $('#inNo').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5));
   $('#bStart').onclick = async () => {
