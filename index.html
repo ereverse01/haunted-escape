@@ -32,6 +32,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
 #toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 20px;font-size:17px;max-width:min(92vw,520px);text-align:center;opacity:0;transition:opacity .35s;pointer-events:none;line-height:1.5}
 #toast.show{opacity:1}
+.plus{position:fixed;transform:translate(-50%,-50%);font-weight:900;font-size:24px;color:#ffd76a;text-shadow:0 2px 6px #000;pointer-events:none;animation:plus 1s ease-out forwards;z-index:50}
+@keyframes plus{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-80%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-220%) scale(1)}}
+.hintbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.hintbtn{padding:10px 14px;border-radius:10px;border:1px solid #c9a243;background:rgba(201,162,67,.15);font-size:15px;font-weight:700}
+.hintbtn:disabled{opacity:.4;border-color:rgba(255,255,255,.2);background:transparent}
+.choice.gone{opacity:.25;text-decoration:line-through;background:transparent;border-style:dashed}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
 #flash{position:fixed;inset:0;background:radial-gradient(circle,rgba(179,38,30,0) 30%,rgba(179,38,30,.55));opacity:0;pointer-events:none;transition:opacity .5s}
 
@@ -87,7 +93,8 @@ input.t:focus,textarea.t:focus{border-color:var(--gold)}
 #end{background:linear-gradient(#f7d9a6,#e9a86b 45%,#6b3d2a);color:#2a1a10}
 #end .card{background:rgba(255,248,235,.94);color:#2a1a10;border-color:#c8955a}
 #end h2{font-family:"Nanum Myeongjo",serif;font-size:34px;margin:0 0 6px;text-align:center}
-.res{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+@media (max-width:480px){.res{grid-template-columns:1fr 1fr}}
 .res div{background:#fff;border:1px solid #e3c9a3;border-radius:12px;padding:12px 6px;text-align:center}
 .res b{display:block;font-size:26px}
 .res span{font-size:13px;color:#7a5a3a}
@@ -125,6 +132,7 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
       <div class="chip">⏱ <span id="tTime">0:00</span></div>
       <div class="chip">❌ <span id="tMiss">0</span></div>
       <div class="chip">💎 <span id="tItems">0</span>/12</div>
+      <div class="chip" title="금화 (힌트에 쓸 수 있어요)">🪙 <span id="tCoins">0</span></div>
       <button class="chip btn" id="bMap" aria-label="지도">🗺️</button>
       <button class="chip btn" id="bSound" aria-label="소리">🔊</button>
     </div>
@@ -139,7 +147,8 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
     <div class="ko-title">폐가 탈출 · 단어의 저택</div>
     <p class="story">단어 공부를 하다 깜빡 잠든 당신. 눈을 떠 보니 <b>낡은 폐가의 지하실</b>이다…<br>
     집 안 곳곳에 숨겨진 <b>보물 12개</b>를 모두 모아야 쇠사슬로 잠긴 <b>현관문</b>이 열린다.<br>
-    보물이 든 물건은 <b>빈칸에 알맞은 영어 단어</b>를 골라야 열린다. 틀리면 실수가 늘고, 시간은 계속 흐른다!</p>
+    보물이 든 물건은 <b>빈칸에 알맞은 영어 단어</b>를 골라야 열린다. 틀리면 실수가 늘고, 시간은 계속 흐른다!<br>
+    🪙 집 안 곳곳에 <b>금화 30개</b>가 숨어 있다. 금화 3개로 문제의 <b>오답 하나를 지우는 힌트</b>를 쓸 수 있다.</p>
     <div id="formNew">
       <div class="row">
         <label class="f">학번 (5자리)<input class="t" id="inNo" inputmode="numeric" maxlength="5" placeholder="예: 30315" autocomplete="off"></label>
@@ -163,6 +172,7 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
     <p class="qtip">빈칸에 알맞은 단어를 고르면 열려요.</p>
     <p class="sent" id="qSent"></p>
     <div class="choices" id="qChoices"></div>
+    <div class="hintbar"><span class="small" id="qCoins"></span><button class="hintbtn" id="qHint">💡 힌트: 오답 하나 지우기 (🪙3)</button></div>
     <div class="mean" id="qMean"></div>
   </div>
 </div>
@@ -191,6 +201,7 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
     <div class="res">
       <div><b id="eTime">-</b><span>걸린 시간</span></div>
       <div><b id="eMiss">-</b><span>실수</span></div>
+      <div><b id="eCoins">-</b><span id="eCoinsSub">찾은 금화</span></div>
       <div><b id="eRank">…</b><span id="eRankSub">우리 반 순위</span></div>
     </div>
     <p class="small" id="eNote" style="text-align:center"></p>
@@ -213,7 +224,7 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
 import * as THREE from 'three';
 
 /* ================= 설정 ================= */
-const SHEET_URL = 'https://script.google.com/macros/s/AKfycbymV4mbwK3REn81rwFG3byP9O1cd7HrhvWUaTaAl1kSgPhgx32qhxnzmbLnVHJqP3o/exec';          // Apps Script 웹 앱 URL (비어 있으면 이 기기에만 저장되는 연습 모드)
+const SHEET_URL = new URLSearchParams(location.search).has('local') ? '' : 'https://script.google.com/macros/s/AKfycbymV4mbwK3REn81rwFG3byP9O1cd7HrhvWUaTaAl1kSgPhgx32qhxnzmbLnVHJqP3o/exec';          // Apps Script 웹 앱 URL (비어 있으면 이 기기에만 저장되는 연습 모드)
 const KEY = 'haunted-escape-v1';
 const LOCAL_REC = 'haunted-escape-local-records';
 const LOCAL_Q = 'haunted-escape-local-q';
@@ -328,6 +339,8 @@ const sfx = (() => {
     creak() { tone(170, 1.1, 'sawtooth', .05, 0, 330); tone(230, .8, 'square', .025, .25, 140); },
     locked() { noise(.07, .6, 0, 2600, 5); noise(.07, .6, .13, 2200, 5); noise(.07, .5, .26, 2400, 5); },
     item() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, .7, 'sine', .14, i * .1)); },
+    coin() { tone(1318, .12, 'square', .07); tone(1760, .35, 'square', .07, .08); },
+    hint() { tone(880, .25, 'triangle', .12); tone(660, .4, 'triangle', .1, .12); },
     unlock() { noise(.05, .8, 0, 3000, 6); noise(.05, .8, .18, 2600, 6); tone(392, .9, 'triangle', .14, .35); tone(523, 1.2, 'triangle', .14, .55); },
   };
 })();
@@ -382,8 +395,8 @@ function teacherInit() {
     card.innerHTML = `<div class="qhead"><h2 class="serif" style="margin:0">🏚️ 폐가 탈출 · 반별 순위</h2><button class="ghost" id="tRef">🔄 새로고침</button></div>
       <p class="small">학번 앞 3자리로 반을 나눠요 (예: 30315 → 3학년 3반). 실수가 적은 순, 같으면 시간이 빠른 순. 학생마다 <b>가장 좋은 기록</b>만 남고 도전 횟수가 쌓여요.${SHEET_URL ? '' : ' <b>(연습 모드: 이 기기 기록만)</b>'}</p>
       <div class="tabs">${classes.map(c => `<button class="tab ${c === T.cls ? 'on' : ''}" data-cls="${c}">${c.replace('-', '학년 ')}반</button>`).join('')}<button class="tab ${T.cls === '전체' ? 'on' : ''}" data-cls="전체">전체</button></div>
-      ${list.length ? `<div style="overflow-x:auto"><table><thead><tr><th>순위</th><th>학번</th><th>이름</th><th>실수</th><th>시간</th><th>도전</th><th>기록한 때</th><th></th></tr></thead><tbody>
-      ${list.map((r, i) => `<tr><td class="medal">${medal(i)}</td><td class="n">${esc(r.no)}</td><td>${esc(r.name)}</td><td class="n">${r.mistakes}</td><td class="n">${fmtTime(r.ms)}</td><td class="n">${r.attempts || 1}회</td><td class="small">${r.at ? new Date(r.at).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : ''}</td><td><button class="x" data-del="${esc(r.no)}">지우기</button></td></tr>`).join('')}
+      ${list.length ? `<div style="overflow-x:auto"><table><thead><tr><th>순위</th><th>학번</th><th>이름</th><th>실수</th><th>시간</th><th>🪙 금화</th><th>💡 힌트</th><th>도전</th><th>기록한 때</th><th></th></tr></thead><tbody>
+      ${list.map((r, i) => `<tr><td class="medal">${medal(i)}</td><td class="n">${esc(r.no)}</td><td>${esc(r.name)}</td><td class="n">${r.mistakes}</td><td class="n">${fmtTime(r.ms)}</td><td class="n">${r.coins ?? '-'}</td><td class="n">${r.hints ?? '-'}</td><td class="n">${r.attempts || 1}회</td><td class="small">${r.at ? new Date(r.at).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : ''}</td><td><button class="x" data-del="${esc(r.no)}">지우기</button></td></tr>`).join('')}
       </tbody></table></div>` : '<p class="small" style="padding:20px 0">아직 탈출한 학생이 없어요.</p>'}
       <div class="sec">
         <h3>📝 문제 바꾸기</h3>
@@ -872,6 +885,43 @@ function gameInit() {
     R.startYaw = Math.PI;
   }
 
+  /* ---------- 숨은 금화 (방마다 5개, 반짝이 표시 없음) ---------- */
+  const COIN_SPOTS = {
+    basement: [[-3.8, 1.13, -.3], [3.3, 1.27, 1.05], [2.6, .67, -2.47], [-3.4, .08, -3.4], [-2.4, 1.08, 2.6]],
+    lobby: [[-2.6, 1.57, -2.85], [3.2, .88, 4.6], [-4.55, .53, -2.0], [4.5, .08, -4.5], [1.2, .08, 2.0]],
+    kitchen: [[-2.5, 1.0, -3.0], [3.4, 1.88, 2.9], [.9, .08, 1.0], [-3.0, 2.58, -3.3], [-.1, .98, 2.6]],
+    bathroom: [[2.35, .88, 1.7], [-2.4, .08, -2.2], [-.2, .08, -1.25], [2.3, .08, .6], [-2.4, .08, 2.1]],
+    bedroom: [[-3.65, .82, -1.0], [.9, .08, -3.5], [3.5, 2.6, 1.0], [-1.6, 1.13, -3.85], [3.6, .08, 3.6]],
+    attic: [[-3.1, 1.08, 1.95], [-3.7, .08, .6], [-1.2, .88, 2.45], [2.9, .08, -2.6], [3.3, .58, -.6]],
+  };
+  const COIN_TOTAL = 30, HINT_COST = 3;
+  const coinGeo = new THREE.CylinderGeometry(.075, .075, .016, 20);
+  const coinMat = new THREE.MeshStandardMaterial({color: 0xe8b73a, roughness: .25, metalness: .9, emissive: 0x6a4a08, emissiveIntensity: .6});
+  const COINOBJ = {};
+  for (const [rid, list] of Object.entries(COIN_SPOTS)) list.forEach(([x, y, z], i) => {
+    const R = rooms[rid], id = rid + i;
+    const m = add(R.g, coinGeo, coinMat, x, y, z); m.rotation.x = Math.PI / 2;
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(.34, .34, .34), MAT.hit); hit.position.set(x, y, z); hit.userData = {kind: 'coin', id}; R.g.add(hit);
+    R.hits.push(hit); (R.coins ||= []).push(m); COINOBJ[id] = {m, hit, phase: i * 1.3};
+  });
+  const coinCount = () => S ? Object.keys(S.coins || {}).length : 0;
+  const coinLeft = () => coinCount() - (S?.spent || 0);
+  function grabCoin(id, e) {
+    if (!S.coins) S.coins = {};
+    if (S.coins[id]) return;
+    S.coins[id] = true; save();
+    const o = COINOBJ[id]; o.hit.userData.kind = 'done';
+    const m = o.m, y0 = m.position.y;
+    tween(450, t => { m.position.y = y0 + t * .35; m.scale.setScalar(1 - t); }).then(() => { m.visible = false; });
+    sfx.coin();
+    const p = document.createElement('div'); p.className = 'plus'; p.textContent = '+1 🪙'; p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px'; document.body.appendChild(p); setTimeout(() => p.remove(), 1000);
+    updateHud();
+    const n = coinCount();
+    if (n === 1) toast(`🪙 금화를 주웠다!<br>금화 <b>${HINT_COST}개</b>로 문제에서 <b>힌트(오답 지우기)</b>를 쓸 수 있어요.<br><span style="font-size:14px;opacity:.8">집 안 곳곳에 ${COIN_TOTAL}개가 숨어 있어요.</span>`, 4200);
+    else if (n === COIN_TOTAL) toast('🏆 금화 30개를 모두 찾았어요! 보물 사냥꾼!', 3500);
+    else if (COIN_SPOTS[curId].every((_, i) => S.coins[curId + i])) toast(`🪙 이 방의 금화를 모두 찾았어요! (${n}/${COIN_TOTAL})`);
+  }
+
   /* ---------- 방 이동 ---------- */
   let yaw = 0, pitch = 0, busy = false, started = false;
   const camLocal = V(0, 1.6, 0);
@@ -908,15 +958,29 @@ function gameInit() {
   function openSpot(id) {
     if (S.solved[id]) return;
     const i = SPOTS.findIndex(s => s.id === id), sp = SPOTS[i], q = S.qs[i];
-    Q = {id, i, q, choices: shuffle(q.c), wrong: new Set(), done: false};
+    Q = {id, i, q, choices: shuffle(q.c), wrong: new Set(), gone: new Set(), done: false};
     $('#qWhere').textContent = `${ROOM_INFO[sp.room][0]} · ${sp.obj}`;
+    $('#toast').classList.remove('show');
     drawQuiz(); $('#quiz').classList.remove('hidden'); sfx.creak();
   }
   function drawQuiz() {
     const parts = esc(Q.q.s).split('___');
     $('#qSent').innerHTML = parts[0] + `<span class="blank ${Q.done ? 'ok' : ''}">${Q.done ? esc(Q.q.a) : '&nbsp;'}</span>` + (parts.slice(1).join('___'));
-    $('#qChoices').innerHTML = Q.choices.map(c => `<button class="choice ${Q.wrong.has(c) ? 'no' : ''} ${Q.done && c === Q.q.a ? 'yes' : ''}" data-c="${esc(c)}" ${Q.wrong.has(c) || Q.done ? 'disabled' : ''}>${esc(c)}</button>`).join('');
+    $('#qChoices').innerHTML = Q.choices.map(c => `<button class="choice ${Q.wrong.has(c) ? 'no' : ''} ${Q.gone.has(c) ? 'gone' : ''} ${Q.done && c === Q.q.a ? 'yes' : ''}" data-c="${esc(c)}" ${Q.wrong.has(c) || Q.gone.has(c) || Q.done ? 'disabled' : ''}>${esc(c)}</button>`).join('');
+    const left = Q.choices.filter(c => c !== Q.q.a && !Q.wrong.has(c) && !Q.gone.has(c)).length;
+    $('#qCoins').textContent = `가진 금화 🪙 ${coinLeft()}개`;
+    $('#qHint').disabled = Q.done || left < 1 || coinLeft() < HINT_COST;
+    $('#qHint').textContent = left < 1 ? '💡 지울 오답이 없어요' : coinLeft() < HINT_COST ? `💡 힌트는 금화 ${HINT_COST}개가 필요해요` : `💡 힌트: 오답 하나 지우기 (🪙${HINT_COST})`;
   }
+  $('#qHint').onclick = () => {
+    if (!Q || Q.done || coinLeft() < HINT_COST) return;
+    const pool = Q.choices.filter(c => c !== Q.q.a && !Q.wrong.has(c) && !Q.gone.has(c));
+    if (!pool.length) return;
+    Q.gone.add(pool[Math.random() * pool.length | 0]);
+    S.spent = (S.spent || 0) + HINT_COST; S.hints = (S.hints || 0) + 1; save(); updateHud(); sfx.hint();
+    $('#qMean').innerHTML = '<span style="color:#ffd76a">💡 오답 하나가 사라졌어요!</span>';
+    drawQuiz();
+  };
   $('#qChoices').addEventListener('click', e => {
     const b = e.target.closest('.choice'); if (!b || !Q || Q.done) return;
     const c = b.dataset.c;
@@ -971,7 +1035,7 @@ function gameInit() {
     busy = false;
   }
   async function submitRecord() {
-    const rec = {no: S.no, name: S.name, mistakes: S.mistakes, ms: S.ms};
+    const rec = {no: S.no, name: S.name, mistakes: S.mistakes, ms: S.ms, coins: coinCount(), hints: S.hints || 0};
     $('#eRetrySave').classList.add('hidden');
     $('#eRank').textContent = '…'; $('#eNote').textContent = '기록을 저장하는 중…';
     try {
@@ -1003,6 +1067,7 @@ function gameInit() {
     $('#hud').classList.add('hidden');
     $('#eWho').textContent = `${S.no} ${S.name}`;
     $('#eTime').textContent = fmtTime(S.ms); $('#eMiss').textContent = S.mistakes + '번';
+    $('#eCoins').textContent = `${coinCount()}/${COIN_TOTAL}`; $('#eCoinsSub').textContent = S.hints ? `찾은 금화 · 힌트 ${S.hints}번` : '찾은 금화';
     $('#eReview').innerHTML = '<b style="display:block;margin-bottom:4px;column-span:all">오늘의 단어</b>' + [...new Map(S.qs.map(q => [q.a, q])).values()].map(q => `<div><b>${esc(q.a)}</b> ${esc(q.k || '')}</div>`).join('');
     $('#end').classList.remove('hidden');
     if (S.result) drawResult(); else submitRecord();
@@ -1017,7 +1082,7 @@ function gameInit() {
   /* ---------- HUD ---------- */
   function updateHud() {
     if (!S) return;
-    $('#tMiss').textContent = S.mistakes; $('#tItems').textContent = solvedCount();
+    $('#tMiss').textContent = S.mistakes; $('#tItems').textContent = solvedCount(); $('#tCoins').textContent = coinLeft();
     $('#tTime').textContent = fmtTime(S.done ? S.ms : Date.now() - S.started);
   }
   function updateInv(newId) {
@@ -1027,7 +1092,7 @@ function gameInit() {
   $('#bSound').textContent = sfx.on ? '🔊' : '🔇';
   $('#bSound').onclick = () => { sfx.init(); $('#bSound').textContent = sfx.toggle() ? '🔊' : '🔇'; };
   $('#bMap').onclick = () => {
-    $('#mGrid').innerHTML = ROOM_ORDER.map(id => { const sp = SPOTS.filter(s => s.room === id), n = sp.filter(s => S.solved[s.id]).length; return `<div class="mroom ${id === curId ? 'here' : ''} ${n === sp.length ? 'done' : ''}"><b>${ROOM_INFO[id][0]}</b>${id === curId ? '📍 지금 여기 · ' : ''}${n}/${sp.length} ${n === sp.length ? '✓' : ''}</div>`; }).join('');
+    $('#mGrid').innerHTML = ROOM_ORDER.map(id => { const sp = SPOTS.filter(s => s.room === id), n = sp.filter(s => S.solved[s.id]).length, c = COIN_SPOTS[id].filter((_, i) => S.coins?.[id + i]).length; return `<div class="mroom ${id === curId ? 'here' : ''} ${n === sp.length ? 'done' : ''}"><b>${ROOM_INFO[id][0]}</b>${id === curId ? '📍 지금 여기<br>' : ''}💎 ${n}/${sp.length} · 🪙 ${c}/5</div>`; }).join('');
     $('#map').classList.remove('hidden');
   };
   $('#mClose').onclick = () => $('#map').classList.add('hidden');
@@ -1054,11 +1119,11 @@ function gameInit() {
     if (!drag) return; const d = drag; drag = null;
     if (d.moved || busy) return;
     const u = pick(e); if (!u) return;
-    if (u.kind === 'spot') { hideHint(); openSpot(u.id); }
+    if (u.kind === 'coin') grabCoin(u.id, e);
+    else if (u.kind === 'spot') { hideHint(); openSpot(u.id); }
     else if (u.kind === 'exit') goTo(u.ex);
   });
-  canvas.addEventListener('pointercancel', () => drag = null);
-  let hintHidden = false;
+  canvas.addEventListener('pointercancel', () => drag = null);  let hintHidden = false;
   function hideHint() { if (hintHidden) return; hintHidden = true; setTimeout(() => $('#hint').style.opacity = 0, 1500); }
 
   /* ---------- 그리기 루프 ---------- */
@@ -1073,6 +1138,8 @@ function gameInit() {
     for (const ex of cur.exits) ex.lb.position.y = ex.base + Math.sin(t * 2 + ex.phase) * .05;
     for (const s of cur.spots) if (s.sp.visible) { const k = .32 + Math.sin(t * 3 + s.phase) * .09; s.sp.scale.set(k, k, 1); s.sp.material.rotation = t * .4; }
     for (const a of cur.anims) a(t);
+    if (cur.coins) for (const m of cur.coins) m.rotation.z = t * 1.8 + m.position.x;
+    coinMat.emissiveIntensity = .45 + Math.max(0, Math.sin(t * 2.2)) * .5;
     const L = cur.light; if (!(S && S.done && curId === 'lobby')) {
       let f = 1 + Math.sin(t * 7.3) * .05 + Math.sin(t * 13.1) * .04;
       if (cur.flick === 'tube') f = (Math.sin(t * 1.3) > .93 && Math.random() < .5) ? .15 : 1;
@@ -1087,7 +1154,7 @@ function gameInit() {
   /* ---------- 시작 ---------- */
   function newState(no, name, qs) {
     const pick = shuffle(qs.map((_, i) => i)).slice(0, 12).map(i => qs[i]);
-    return {no, name, qs: pick, started: 0, room: 'basement', solved: {}, mistakes: 0, done: false, ms: 0};
+    return {no, name, qs: pick, started: 0, room: 'basement', solved: {}, coins: {}, spent: 0, hints: 0, mistakes: 0, done: false, ms: 0};
   }
   async function fetchQuestions() {
     if (!SHEET_URL) { try { const q = JSON.parse(localStorage.getItem(LOCAL_Q) || 'null'); if (q && !validQuestions(q)) return q; } catch (e) {} return DEFAULT_Q; }
@@ -1096,6 +1163,7 @@ function gameInit() {
   }
   function applySolvedVisuals() {
     for (const id of Object.keys(S.solved)) { const o = SPOTOBJ[id]; if (!o) continue; o.sp.visible = false; o.hit.userData.kind = 'done'; o.open && o.open(1); }
+    for (const id of Object.keys(S.coins || {})) { const o = COINOBJ[id]; if (o) { o.m.visible = false; o.hit.userData.kind = 'done'; } }
     rooms.lobby.front.chains.visible = solvedCount() < 12;
     refreshExits();
   }
