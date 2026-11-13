@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>폐가 탈출</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f1e6cf;--dim:#b9a98a;--gold:#e0b25a;--blood:#b3261e;--ok:#4fbf72;--panel:rgba(18,12,8,.88);--line:rgba(224,178,90,.45)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050403;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;overflow:hidden;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none!important}
+.serif{font-family:"Nanum Myeongjo",serif}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud .top{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.chip{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap}
+#roomName{font-family:"Nanum Myeongjo",serif;font-size:20px}
+#roomName small{font-family:system-ui,sans-serif;font-weight:500;color:var(--dim);font-size:13px;margin-left:6px}
+.stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip.btn{border-color:rgba(255,255,255,.18)}
+#hint{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:15px;transition:opacity .6s;text-align:center;max-width:calc(100% - 32px)}
+#inv{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:5px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;max-width:calc(100% - 20px);overflow-x:auto}
+#inv .slot{width:42px;height:42px;border-radius:9px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.15);display:grid;place-items:center;font-size:24px;flex:none}
+#inv .slot.got{border:1px solid var(--gold);background:radial-gradient(circle,rgba(224,178,90,.35),rgba(224,178,90,.05));}
+#inv .slot.new{animation:pop .7s}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+#toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 20px;font-size:17px;max-width:min(92vw,520px);text-align:center;opacity:0;transition:opacity .35s;pointer-events:none;line-height:1.5}
+#toast.show{opacity:1}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+#flash{position:fixed;inset:0;background:radial-gradient(circle,rgba(179,38,30,0) 30%,rgba(179,38,30,.55));opacity:0;pointer-events:none;transition:opacity .5s}
+
+/* screens & modals */
+.screen{position:fixed;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#start{background:radial-gradient(ellipse at center,rgba(5,4,3,.15),rgba(5,4,3,.85))}
+.title{font-family:Creepster,"Nanum Myeongjo",serif;font-size:clamp(44px,9vw,76px);color:#d9c6a0;letter-spacing:2px;margin:0;text-align:center;text-shadow:0 0 18px rgba(179,38,30,.6),0 3px 0 #000;line-height:1}
+.ko-title{font-family:"Nanum Myeongjo",serif;font-weight:800;text-align:center;font-size:22px;margin:6px 0 14px;color:var(--gold)}
+.story{color:var(--dim);line-height:1.7;font-size:15px;margin:0 0 16px}
+.story b{color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:120px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--dim)}
+input.t,textarea.t,select.t{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:12px;color:var(--ink);font-size:18px;outline:none;width:100%}
+input.t:focus,textarea.t:focus{border-color:var(--gold)}
+.big{width:100%;margin-top:16px;padding:15px;border-radius:12px;border:0;background:linear-gradient(#7a1a14,#4d0f0b);font-size:20px;font-weight:800;box-shadow:0 0 0 1px rgba(255,120,90,.3) inset}
+.big:disabled{opacity:.5}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:10px 14px}
+.small{font-size:13px;color:var(--dim)}
+.err{color:#ff8a7a;font-size:14px;min-height:20px;margin-top:8px}
+
+.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+#quiz .card{max-width:640px}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.qhead .where{color:var(--gold);font-weight:700}
+.x{background:transparent;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:6px 10px;font-size:14px}
+.qtip{color:var(--dim);font-size:14px;margin:0 0 14px}
+.sent{font-size:clamp(20px,3.4vw,26px);line-height:1.6;margin:0 0 18px;font-family:Georgia,"Times New Roman",serif}
+.blank{display:inline-block;min-width:110px;border-bottom:3px solid var(--gold);text-align:center;color:var(--gold);padding:0 6px}
+.blank.ok{color:#9ff0b5;border-color:var(--ok)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{padding:16px 10px;font-size:22px;font-family:Georgia,serif;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);transition:transform .1s}
+.choice:active{transform:scale(.97)}
+.choice.no{background:rgba(179,38,30,.35);border-color:var(--blood);opacity:.55;text-decoration:line-through;animation:shake .4s}
+.choice.yes{background:rgba(79,191,114,.35);border-color:var(--ok)}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.mean{margin-top:14px;min-height:24px;font-size:16px;color:var(--dim);text-align:center}
+.mean b{color:#9ff0b5}
+.whisper{color:#ff8a7a;font-style:italic}
+
+#getItem .card{text-align:center;max-width:380px}
+.itemIcon{font-size:84px;line-height:1.2;filter:drop-shadow(0 0 22px rgba(255,210,120,.8));animation:float 2s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+
+#map .card{max-width:460px}
+.mapgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.mroom{border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 6px;text-align:center;font-size:14px}
+.mroom.here{border-color:var(--gold);box-shadow:0 0 0 2px rgba(224,178,90,.35) inset}
+.mroom.done{background:rgba(79,191,114,.15)}
+.mroom b{display:block;font-size:16px;margin-bottom:2px}
+
+#end{background:linear-gradient(#f7d9a6,#e9a86b 45%,#6b3d2a);color:#2a1a10}
+#end .card{background:rgba(255,248,235,.94);color:#2a1a10;border-color:#c8955a}
+#end h2{font-family:"Nanum Myeongjo",serif;font-size:34px;margin:0 0 6px;text-align:center}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.res div{background:#fff;border:1px solid #e3c9a3;border-radius:12px;padding:12px 6px;text-align:center}
+.res b{display:block;font-size:26px}
+.res span{font-size:13px;color:#7a5a3a}
+.review{border-top:1px solid #e3c9a3;margin-top:10px;padding-top:10px;font-size:14px;columns:2;column-gap:20px}
+.review div{break-inside:avoid;padding:3px 0}
+#end .big{background:linear-gradient(#5a3a22,#3a2414);color:#fff3dc}
+#end .small{color:#7a5a3a}
+
+/* teacher */
+#teacher{background:#0f0b08;align-items:flex-start}
+#teacher .card{max-width:960px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tab{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:transparent;font-size:15px}
+.tab.on{background:var(--gold);color:#1a1008;border-color:var(--gold);font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left}
+th{color:var(--dim);font-weight:600;font-size:13px}
+td.n{font-variant-numeric:tabular-nums}
+.medal{font-size:18px}
+.sec{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
+.sec h3{margin:0 0 6px;font-family:"Nanum Myeongjo",serif}
+textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height:160px}
+.qlist{font-size:14px;line-height:1.6;max-height:260px;overflow:auto;background:rgba(255,255,255,.03);border-radius:10px;padding:10px}
+.qlist div{padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="top">
+    <div class="chip" id="roomName">지하실</div>
+    <div class="stats">
+      <div class="chip">⏱ <span id="tTime">0:00</span></div>
+      <div class="chip">❌ <span id="tMiss">0</span></div>
+      <div class="chip">💎 <span id="tItems">0</span>/12</div>
+      <button class="chip btn" id="bMap" aria-label="지도">🗺️</button>
+      <button class="chip btn" id="bSound" aria-label="소리">🔊</button>
+    </div>
+  </div>
+  <div id="hint">화면을 손가락으로 밀어 둘러보세요 · ✨빛나는 물건을 누르면 문제가 나와요</div>
+  <div id="inv"></div>
+</div>
+
+<div id="start" class="screen hidden">
+  <div class="card">
+    <h1 class="title">HAUNTED HOUSE</h1>
+    <div class="ko-title">폐가 탈출 · 단어의 저택</div>
+    <p class="story">단어 공부를 하다 깜빡 잠든 당신. 눈을 떠 보니 <b>낡은 폐가의 지하실</b>이다…<br>
+    집 안 곳곳에 숨겨진 <b>보물 12개</b>를 모두 모아야 쇠사슬로 잠긴 <b>현관문</b>이 열린다.<br>
+    보물이 든 물건은 <b>빈칸에 알맞은 영어 단어</b>를 골라야 열린다. 틀리면 실수가 늘고, 시간은 계속 흐른다!</p>
+    <div id="formNew">
+      <div class="row">
+        <label class="f">학번 (5자리)<input class="t" id="inNo" inputmode="numeric" maxlength="5" placeholder="예: 30315" autocomplete="off"></label>
+        <label class="f">이름<input class="t" id="inName" maxlength="12" placeholder="이름" autocomplete="off"></label>
+      </div>
+      <button class="big" id="bStart">🕯️ 지하실에서 눈뜨기</button>
+    </div>
+    <div id="formResume" class="hidden">
+      <p class="story" id="resumeInfo"></p>
+      <button class="big" id="bResume">▶ 이어서 탈출하기</button>
+      <div class="btnrow" style="justify-content:center;margin-top:12px"><button class="ghost" id="bReset">처음부터 (다른 학생)</button></div>
+    </div>
+    <div class="err" id="startErr"></div>
+    <p class="small" style="text-align:center;margin:8px 0 0">순위는 <b>실수가 적은 순</b> → 같으면 <b>시간이 빠른 순</b>이에요.</p>
+  </div>
+</div>
+
+<div id="quiz" class="modal hidden">
+  <div class="card">
+    <div class="qhead"><span class="where" id="qWhere"></span><button class="x" id="qClose">✕ 나중에</button></div>
+    <p class="qtip">빈칸에 알맞은 단어를 고르면 열려요.</p>
+    <p class="sent" id="qSent"></p>
+    <div class="choices" id="qChoices"></div>
+    <div class="mean" id="qMean"></div>
+  </div>
+</div>
+
+<div id="getItem" class="modal hidden">
+  <div class="card">
+    <div class="itemIcon" id="gIcon">💍</div>
+    <h2 class="serif" id="gName" style="margin:8px 0 4px">루비 반지</h2>
+    <p class="small" id="gSub"></p>
+    <button class="big" id="gOk">가방에 넣기</button>
+  </div>
+</div>
+
+<div id="map" class="modal hidden">
+  <div class="card">
+    <div class="qhead"><b class="serif" style="font-size:20px">🗺️ 저택 지도</b><button class="x" id="mClose">닫기</button></div>
+    <div class="mapgrid" id="mGrid"></div>
+    <p class="small">다락방 ↕ 2층 방 ↕ 로비 ↕ 지하실 · 로비 ↔ 주방 · 화장실<br>보물 12개를 다 모으면 <b>로비의 현관문</b>으로 나가요.</p>
+  </div>
+</div>
+
+<div id="end" class="screen hidden">
+  <div class="card">
+    <h2>🌅 탈출 성공!</h2>
+    <p style="text-align:center;margin:0" id="eWho"></p>
+    <div class="res">
+      <div><b id="eTime">-</b><span>걸린 시간</span></div>
+      <div><b id="eMiss">-</b><span>실수</span></div>
+      <div><b id="eRank">…</b><span id="eRankSub">우리 반 순위</span></div>
+    </div>
+    <p class="small" id="eNote" style="text-align:center"></p>
+    <div class="btnrow" style="justify-content:center"><button class="ghost hidden" id="eRetrySave" style="border-color:#c8955a">기록 다시 저장하기</button></div>
+    <div class="review" id="eReview"></div>
+    <button class="big" id="eAgain">🔁 다시 도전하기</button>
+  </div>
+</div>
+
+<div id="teacher" class="screen hidden">
+  <div class="card" id="tCard"></div>
+</div>
+
+<div id="toast"></div>
+<div id="flash"></div>
+<div id="fade"></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ================= 설정 ================= */
+const SHEET_URL = '';            // Apps Script 웹 앱 URL (비어 있으면 이 기기에만 저장되는 연습 모드)
+const KEY = 'haunted-escape-v1';
+const LOCAL_REC = 'haunted-escape-local-records';
+const LOCAL_Q = 'haunted-escape-local-q';
+
+const DEFAULT_Q = [
+ {s:"Many problems can ___ when food is left out for too long.", a:"arise", c:["arise","seal","lay","conclude"], k:"생겨나다, 발생하다"},
+ {s:"People once thought that living things could come from non-living ___.", a:"matter", c:["matter","principle","lack","seal"], k:"물질"},
+ {s:"A small white ___ was crawling on the rotten meat.", a:"maggot", c:["maggot","principle","matter","cloth"], k:"구더기"},
+ {s:"Meat will quickly ___ if you leave it in a warm place.", a:"rot", c:["rot","conclude","seal","arise"], k:"썩다"},
+ {s:"He used wax to ___ the jar so that no air could get in.", a:"seal", c:["seal","rot","lack","arise"], k:"밀봉하다"},
+ {s:"Close the lid ___ so that flies cannot get inside.", a:"tightly", c:["tightly","cloth","maggot","lack"], k:"단단히, 꽉"},
+ {s:"Plants that ___ water and sunlight cannot grow well.", a:"lack", c:["lack","seal","lay","rot"], k:"~이 없다, 부족하다"},
+ {s:"The jar was covered with a ___ net that even tiny flies could not pass through.", a:"fine", c:["fine","tightly","arise","conclude"], k:"촘촘한, 고운"},
+ {s:"She covered the bread with a clean piece of ___.", a:"cloth", c:["cloth","principle","tightly","arise"], k:"천"},
+ {s:"Female flies ___ their eggs on rotting meat.", a:"lay", c:["lay","seal","conclude","lack"], k:"(알을) 낳다"},
+ {s:"From the results, the scientist was able to ___ that maggots come from flies' eggs.", a:"conclude", c:["conclude","rot","lay","seal"], k:"결론짓다"},
+ {s:"The basic ___ of a fair experiment is to change only one thing at a time.", a:"principle", c:["principle","cloth","maggot","lack"], k:"원리"},
+];
+
+const SPOTS = [
+ {id:'trunk',    room:'basement', obj:'낡은 트렁크',     item:'💍', iname:'루비 반지'},
+ {id:'barrel',   room:'basement', obj:'오래된 술통',     item:'🪙', iname:'옛날 금화'},
+ {id:'clock',    room:'lobby',    obj:'멈춘 괘종시계',   item:'⌚', iname:'금 회중시계'},
+ {id:'portrait', room:'lobby',    obj:'으스스한 초상화', item:'📿', iname:'진주 목걸이'},
+ {id:'jar',      room:'kitchen',  obj:'밀봉된 유리병',   item:'💎', iname:'다이아몬드'},
+ {id:'cupboard', room:'kitchen',  obj:'먼지 낀 찬장',    item:'🕯️', iname:'은 촛대'},
+ {id:'mirror',   room:'bathroom', obj:'금 간 거울',      item:'🔮', iname:'수정 구슬'},
+ {id:'tub',      room:'bathroom', obj:'녹슨 욕조',       item:'🏺', iname:'도자기 꽃병'},
+ {id:'wardrobe', room:'bedroom',  obj:'삐걱이는 옷장',   item:'👑', iname:'왕관'},
+ {id:'musicbox', room:'bedroom',  obj:'책상 위 오르골',  item:'📜', iname:'보물 지도'},
+ {id:'chair',    room:'attic',    obj:'혼자 흔들리는 의자', item:'🔭', iname:'골동 망원경'},
+ {id:'chest',    room:'attic',    obj:'먼지 쌓인 상자',  item:'🗝️', iname:'황금 열쇠'},
+];
+const ROOM_INFO = {basement:['지하실','Basement'],lobby:['로비','Lobby'],kitchen:['주방','Kitchen'],bathroom:['화장실','Bathroom'],bedroom:['2층 방','Bedroom'],attic:['다락방','Attic']};
+const ROOM_ORDER = ['attic','bedroom','bathroom','lobby','kitchen','basement'];
+const WHISPERS = ['끼이익… 어디선가 문이 삐걱거린다.','촛불이 크게 흔들린다…','등 뒤에서 누군가 킥킥 웃는다…','차가운 바람이 목덜미를 스친다…','위층에서 쿵 하는 소리가 났다…'];
+
+/* ================= 공통 도구 ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmtTime = ms => { const s = Math.max(0, Math.round(ms / 1000)); const m = s / 60 | 0; return m + ':' + String(s % 60).padStart(2, '0'); };
+const classOf = no => no && no.length === 5 ? `${no[0]}-${parseInt(no.slice(1, 3), 10)}` : '';
+let toastT;
+function toast(msg, ms = 2600) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+async function call(body) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
+  try { const res = await fetch(SHEET_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(body), signal: ctl.signal}); return await res.json(); }
+  finally { clearTimeout(tm); }
+}
+function validQuestions(arr) {
+  if (!Array.isArray(arr) || arr.length < 12) return '문제가 12개 이상이어야 해요 (지금 ' + (Array.isArray(arr) ? arr.length : 0) + '개).';
+  for (let i = 0; i < arr.length; i++) {
+    const q = arr[i];
+    if (!q || typeof q.s !== 'string' || !q.s.includes('___')) return (i + 1) + '번: 예문(s)에 빈칸 ___ 이 없어요.';
+    if (typeof q.a !== 'string' || !q.a.trim()) return (i + 1) + '번: 정답(a)이 없어요.';
+    if (!Array.isArray(q.c) || q.c.length < 2 || !q.c.includes(q.a)) return (i + 1) + '번: 보기(c)에 정답이 들어 있어야 해요.';
+  }
+  return '';
+}
+function localRecords() { try { return JSON.parse(localStorage.getItem(LOCAL_REC) || '{}'); } catch (e) { return {}; } }
+function better(a, b) { return !b || a.mistakes < b.mistakes || (a.mistakes === b.mistakes && a.ms < b.ms); }
+function rankOf(rows, no) {
+  const cls = classOf(no);
+  const same = rows.filter(r => classOf(r.no) === cls).sort((x, y) => x.mistakes - y.mistakes || x.ms - y.ms);
+  return {rank: same.findIndex(r => r.no === no) + 1, total: same.length};
+}
+
+/* ================= 상태 ================= */
+let S = null;
+function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const solvedCount = () => S ? Object.keys(S.solved).length : 0;
+const roomDone = id => SPOTS.filter(s => s.room === id).every(s => S && S.solved[s.id]);
+
+/* ================= 효과음 (Web Audio, 파일 없이 합성) ================= */
+const sfx = (() => {
+  let ac = null, master = null, on = true;
+  try { on = localStorage.getItem(KEY + '-mute') !== '1'; } catch (e) {}
+  function init() {
+    if (ac) { ac.resume?.(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = on ? 0.7 : 0; master.connect(ac.destination);
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260;
+      const g = ac.createGain(); g.gain.value = 0.045; f.connect(g); g.connect(master);
+      [55, 55.6, 82.6].forEach(fr => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.connect(f); o.start(); });
+      const lfo = ac.createOscillator(); lfo.frequency.value = 0.07; const lg = ac.createGain(); lg.gain.value = 120; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+    } catch (e) { ac = null; }
+  }
+  function tone(fr, dur, type = 'sine', vol = .2, when = 0, slide) {
+    if (!ac || !on) return; const t = ac.currentTime + when;
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(fr, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+  }
+  function noise(dur, vol = .2, when = 0, freq = 800, q = 1, type = 'bandpass') {
+    if (!ac || !on) return; const t = ac.currentTime + when; const n = ac.sampleRate * dur | 0;
+    const b = ac.createBuffer(1, n, ac.sampleRate); const d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const s = ac.createBufferSource(); s.buffer = b; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  return {
+    init,
+    get on() { return on; },
+    toggle() { on = !on; if (master) master.gain.value = on ? .7 : 0; try { localStorage.setItem(KEY + '-mute', on ? '0' : '1'); } catch (e) {} return on; },
+    right() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'triangle', .16, i * .08)); },
+    wrong() { tone(150, .6, 'sawtooth', .14, 0, 55); noise(.5, .5, 0, 180, .7, 'lowpass'); },
+    steps() { for (let i = 0; i < 4; i++) noise(.14, .9, i * .22, 160, .8, 'lowpass'); },
+    creak() { tone(170, 1.1, 'sawtooth', .05, 0, 330); tone(230, .8, 'square', .025, .25, 140); },
+    locked() { noise(.07, .6, 0, 2600, 5); noise(.07, .6, .13, 2200, 5); noise(.07, .5, .26, 2400, 5); },
+    item() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, .7, 'sine', .14, i * .1)); },
+    unlock() { noise(.05, .8, 0, 3000, 6); noise(.05, .8, .18, 2600, 6); tone(392, .9, 'triangle', .14, .35); tone(523, 1.2, 'triangle', .14, .55); },
+  };
+})();
+
+/* ================= 교사 모드 ================= */
+const TEACHER = location.hash === '#teacher';
+if (TEACHER) { teacherInit(); }
+else { gameInit(); }
+window.addEventListener('hashchange', () => location.reload());
+
+function teacherInit() {
+  $('#c').classList.add('hidden');
+  $('#teacher').classList.remove('hidden');
+  const T = {pw: '', authed: false, rows: [], cls: '', qs: null, msg: ''};
+  try { T.pw = sessionStorage.getItem('he-tpw') || ''; } catch (e) {}
+  const card = $('#tCard');
+
+  function login() {
+    card.innerHTML = `<h2 class="serif" style="margin:0 0 6px">🏚️ 폐가 탈출 · 교사 모드</h2>
+      <p class="small">${SHEET_URL ? '교사 암호를 입력하세요.' : '연습 모드: 이 기기에서 한 기록만 보여요. (암호 없이 들어가기)'}</p>
+      <form id="tl" class="row" style="margin-top:10px"><input class="t" id="tpw" type="password" placeholder="교사 암호" style="flex:3"><button class="big" style="margin:0;flex:1">들어가기</button></form>
+      <div class="err" id="terr"></div>`;
+    $('#tl').onsubmit = e => { e.preventDefault(); T.pw = $('#tpw').value.trim(); if (T.pw || !SHEET_URL) enter(); };
+    $('#tpw').focus();
+  }
+  async function enter() {
+    try {
+      await refresh();
+      T.authed = true; try { sessionStorage.setItem('he-tpw', T.pw); } catch (e) {}
+      draw();
+    } catch (e) {
+      try { sessionStorage.removeItem('he-tpw'); } catch (er) {}
+      login(); $('#terr').textContent = e.message === 'pw' ? '암호가 틀렸어요.' : '불러오지 못했어요: ' + e.message;
+    }
+  }
+  async function refresh() {
+    if (!SHEET_URL) {
+      T.rows = Object.values(localRecords());
+      try { T.qs = JSON.parse(localStorage.getItem(LOCAL_Q) || 'null'); } catch (e) { T.qs = null; }
+      return;
+    }
+    const r = await call({action: 'list', pw: T.pw});
+    if (!r.ok) throw new Error(r.error);
+    T.rows = r.rows; T.qs = r.questions || null;
+  }
+  function draw() {
+    const classes = [...new Set(T.rows.map(r => classOf(r.no)).filter(Boolean))].sort((a, b) => { const [g1, c1] = a.split('-').map(Number), [g2, c2] = b.split('-').map(Number); return g1 - g2 || c1 - c2; });
+    if (!T.cls || (T.cls !== '전체' && !classes.includes(T.cls))) T.cls = classes[0] || '전체';
+    const list = T.rows.filter(r => T.cls === '전체' || classOf(r.no) === T.cls).sort((x, y) => x.mistakes - y.mistakes || x.ms - y.ms);
+    const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
+    const qs = T.qs || DEFAULT_Q;
+    card.innerHTML = `<div class="qhead"><h2 class="serif" style="margin:0">🏚️ 폐가 탈출 · 반별 순위</h2><button class="ghost" id="tRef">🔄 새로고침</button></div>
+      <p class="small">학번 앞 3자리로 반을 나눠요 (예: 30315 → 3학년 3반). 실수가 적은 순, 같으면 시간이 빠른 순. 학생마다 <b>가장 좋은 기록</b>만 남고 도전 횟수가 쌓여요.${SHEET_URL ? '' : ' <b>(연습 모드: 이 기기 기록만)</b>'}</p>
+      <div class="tabs">${classes.map(c => `<button class="tab ${c === T.cls ? 'on' : ''}" data-cls="${c}">${c.replace('-', '학년 ')}반</button>`).join('')}<button class="tab ${T.cls === '전체' ? 'on' : ''}" data-cls="전체">전체</button></div>
+      ${list.length ? `<div style="overflow-x:auto"><table><thead><tr><th>순위</th><th>학번</th><th>이름</th><th>실수</th><th>시간</th><th>도전</th><th>기록한 때</th><th></th></tr></thead><tbody>
+      ${list.map((r, i) => `<tr><td class="medal">${medal(i)}</td><td class="n">${esc(r.no)}</td><td>${esc(r.name)}</td><td class="n">${r.mistakes}</td><td class="n">${fmtTime(r.ms)}</td><td class="n">${r.attempts || 1}회</td><td class="small">${r.at ? new Date(r.at).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : ''}</td><td><button class="x" data-del="${esc(r.no)}">지우기</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="small" style="padding:20px 0">아직 탈출한 학생이 없어요.</p>'}
+      <div class="sec">
+        <h3>📝 문제 바꾸기</h3>
+        <p class="small">지금 문제 ${qs.length}개${T.qs ? ' (교사가 바꾼 문제)' : ' (기본 문제)'} · 12개보다 많으면 학생마다 무작위로 12개가 나와요. 이미 시작한 학생은 원래 문제로 계속해요.</p>
+        <div class="qlist">${qs.map((q, i) => `<div>${i + 1}. ${esc(q.s).replace('___', '<b style="color:var(--gold)">' + esc(q.a) + '</b>')} <span class="small">(${esc(q.k || '')})</span></div>`).join('')}</div>
+        <p class="small" style="margin-top:14px"><b>새 단원으로 바꾸는 법:</b> ① 아래 "프롬프트 복사" → ChatGPT나 Claude에 붙여넣고 맨 아래에 단어 목록을 붙여 보내기 → ② 나온 JSON을 아래 칸에 붙여넣기 → ③ 저장</p>
+        <div class="btnrow"><button class="ghost" id="tPrompt">📋 프롬프트 복사</button></div>
+        <textarea class="t" id="tJson" placeholder='[{"s":"... ___ ...","a":"정답","c":["정답","보기2","보기3","보기4"],"k":"뜻"}, ...]' style="margin-top:8px"></textarea>
+        <div class="btnrow"><button class="big" id="tSaveQ" style="margin:0;flex:1">저장</button>${T.qs ? '<button class="ghost" id="tResetQ">기본 문제로 되돌리기</button>' : ''}</div>
+        <div class="err" id="tQErr"></div>
+      </div>`;
+    card.querySelectorAll('[data-cls]').forEach(b => b.onclick = () => { T.cls = b.dataset.cls; draw(); });
+    card.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm(b.dataset.del + ' 기록을 지울까요?')) return;
+      try {
+        if (SHEET_URL) { const r = await call({action: 'del', pw: T.pw, no: b.dataset.del}); if (!r.ok) throw new Error(r.error); }
+        else { const all = localRecords(); delete all[b.dataset.del]; localStorage.setItem(LOCAL_REC, JSON.stringify(all)); }
+        await refresh(); draw();
+      } catch (e) { alert('지우지 못했어요: ' + e.message); }
+    });
+    $('#tRef').onclick = async () => { $('#tRef').textContent = '…'; try { await refresh(); } catch (e) { alert(e.message); } draw(); };
+    $('#tPrompt').onclick = async () => {
+      const p = `아래 영어 단어 목록으로 고등학생용 "빈칸 객관식" 문제를 만들어 줘.
+규칙:
+- 단어마다 1문제씩 만든다 (단어가 12개보다 적으면 같은 단어로 다른 예문을 더 만들어 12문제 이상이 되게).
+- 예문은 15단어 안팎의 자연스러운 영어 문장. 정답 단어 자리는 ___ (밑줄 3개)로 비운다.
+- 보기 4개 = 정답 + 같은 목록의 다른 단어 3개. 빈칸에 넣었을 때 정답 하나만 자연스럽게 되도록 고른다.
+- 정답과 보기는 예문에 들어갈 형태 그대로 쓴다 (예: concluded, laid).
+- k에는 정답 단어의 한국어 뜻을 쓴다.
+- 설명 없이 아래 JSON 배열만 출력한다.
+[{"s":"예문 ___ 예문","a":"정답","c":["정답","보기2","보기3","보기4"],"k":"뜻"}]
+
+단어 목록:
+`;
+      try { await navigator.clipboard.writeText(p); $('#tPrompt').textContent = '✅ 복사됨'; } catch (e) { $('#tJson').value = p; $('#tPrompt').textContent = '아래 칸에 넣었어요 (직접 복사)'; }
+    };
+    $('#tSaveQ').onclick = async () => {
+      const err = $('#tQErr'); err.textContent = '';
+      let arr; const raw = $('#tJson').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+      try { arr = JSON.parse(raw); } catch (e) { err.textContent = 'JSON 형식이 아니에요. 나온 결과의 [ 부터 ] 까지 그대로 붙여넣어 주세요.'; return; }
+      arr = (Array.isArray(arr) ? arr : []).map(q => ({s: String(q.s || '').replace(/_{2,}/g, '___'), a: String(q.a || '').trim(), c: (q.c || []).map(x => String(x).trim()), k: String(q.k || '')}));
+      const v = validQuestions(arr); if (v) { err.textContent = v; return; }
+      try {
+        if (SHEET_URL) { const r = await call({action: 'qset', pw: T.pw, questions: arr}); if (!r.ok) throw new Error(r.error); }
+        else localStorage.setItem(LOCAL_Q, JSON.stringify(arr));
+        T.qs = arr; draw(); toast('문제를 저장했어요. 학생이 새로 시작하면 바뀐 문제가 나와요.');
+      } catch (e) { err.textContent = '저장하지 못했어요: ' + e.message; }
+    };
+    const rq = $('#tResetQ'); if (rq) rq.onclick = async () => {
+      if (!confirm('기본 문제(12단어)로 되돌릴까요?')) return;
+      try {
+        if (SHEET_URL) { const r = await call({action: 'qset', pw: T.pw, questions: null}); if (!r.ok) throw new Error(r.error); }
+        else localStorage.removeItem(LOCAL_Q);
+        T.qs = null; draw();
+      } catch (e) { alert(e.message); }
+    };
+  }
+  if (T.pw || !SHEET_URL) enter(); else login();
+}
+
+/* ================= 게임 ================= */
+function gameInit() {
+  let renderer;
+  const canvas = $('#c');
+  try {
+    renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
+  } catch (e) {
+    $('#start').classList.remove('hidden');
+    $('#startErr').textContent = '이 기기에서 3D 화면을 열 수 없어요. 크롬이나 엣지 최신 버전으로 열어 주세요.';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050403);
+  scene.fog = new THREE.FogExp2(0x070504, 0.075);
+  const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 60);
+  camera.rotation.order = 'YXZ';
+  scene.add(camera);
+
+  const hemi = new THREE.HemisphereLight(0x9aa4c8, 0x2a1d12, 0.55);
+  scene.add(hemi);
+  const flash = new THREE.SpotLight(0xffefd2, 30, 13, 0.55, 0.75, 1.5);
+  flash.position.set(0.15, -0.15, 0.1);
+  camera.add(flash); camera.add(flash.target); flash.target.position.set(0, -0.2, -1);
+  const roomLight = new THREE.PointLight(0xffa04a, 14, 16, 1.4);
+  scene.add(roomLight);
+
+  /* ---------- 절차적 텍스처 (이미지 파일 없이 그림) ---------- */
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const shade = (hex, a) => { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * (1 + a)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+  function ct(W, H, draw, srgb = true) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); draw(g, W, H);
+    const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  }
+  function grime(g, W, H, r, amt = .3, n = 14) {
+    for (let i = 0; i < n; i++) { const x = r() * W, y = r() * H, rad = 30 + r() * 110; const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(18,10,4,${amt * r()})`); gr.addColorStop(1, 'rgba(18,10,4,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+    for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(0,0,0,${r() * .18})`; g.fillRect(r() * W, r() * H, 1.6, 1.6); }
+  }
+  const texWood = (base, rows, seed, gap = .55) => ct(512, 512, (g, W, H) => {
+    const r = rng(seed), ph = H / rows;
+    for (let i = 0; i < rows; i++) {
+      let x = -r() * W;
+      while (x < W) {
+        const L = W * (.45 + r() * .7); g.fillStyle = shade(base, (r() - .5) * .35); g.fillRect(x, i * ph, L, ph);
+        g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = 1.2;
+        for (let k = 0; k < 8; k++) { g.beginPath(); const yy = i * ph + r() * ph, amp = r() * 3; g.moveTo(x, yy); for (let s = 0; s <= L; s += 24) g.lineTo(x + s, yy + Math.sin(s * .015 + k) * amp); g.stroke(); }
+        g.fillStyle = `rgba(0,0,0,${gap})`; g.fillRect(x, i * ph, 3, ph); x += L;
+      }
+      g.fillStyle = `rgba(0,0,0,${gap})`; g.fillRect(0, i * ph, W, 3);
+    }
+    grime(g, W, H, r, .3);
+  });
+  const texStone = ct(512, 512, (g, W, H) => {
+    const r = rng(7); g.fillStyle = '#2a2621'; g.fillRect(0, 0, W, H); const rows = 7, ph = H / rows;
+    for (let i = 0; i < rows; i++) { let x = -r() * 80; while (x < W) { const L = 60 + r() * 90; g.fillStyle = shade('#5d574d', (r() - .5) * .4); g.fillRect(x + 3, i * ph + 3, L - 6, ph - 6); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x + 3, i * ph + 3, L - 6, 3); for (let k = 0; k < 60; k++) { g.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '255,255,255'},${r() * .12})`; g.fillRect(x + r() * L, i * ph + r() * ph, 2, 2); } x += L; } }
+    grime(g, W, H, r, .5, 18);
+    for (let i = 0; i < 5; i++) { const x = r() * W; const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(40,60,30,.0)'); gr.addColorStop(1, 'rgba(40,60,30,.35)'); g.fillStyle = gr; g.fillRect(x, H * .5, 12 + r() * 30, H * .5); }
+  });
+  const texPaper = (c1, c2, seed) => ct(512, 512, (g, W, H) => {
+    const r = rng(seed); g.fillStyle = c1; g.fillRect(0, 0, W, H);
+    for (let x = 0; x < W; x += 64) { g.fillStyle = c2; g.globalAlpha = .55; g.fillRect(x, 0, 6, H); g.fillRect(x + 14, 0, 2, H); g.globalAlpha = 1; }
+    g.fillStyle = c2; g.globalAlpha = .5;
+    for (let y = 0; y < H; y += 64) for (let x = 32; x < W; x += 64) { const yy = y + ((x / 64 | 0) % 2) * 32; g.beginPath(); g.ellipse(x + 8, yy + 16, 7, 13, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(x + 8, yy + 2, 4, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 6; i++) { const x = r() * W, w = 20 + r() * 60, h = H * (.3 + r() * .7); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(60,40,15,.45)'); gr.addColorStop(1, 'rgba(60,40,15,0)'); g.fillStyle = gr; g.fillRect(x, 0, w, h); }
+    for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(150,135,110,.35)'; g.beginPath(); const x = r() * W, y = r() * H; g.moveTo(x, y); for (let k = 0; k < 7; k++) g.lineTo(x + (r() - .3) * 70, y + (r() - .3) * 70); g.fill(); }
+    grime(g, W, H, r, .45, 16);
+  });
+  const texTile = (c, n, grout, seed, checker) => ct(512, 512, (g, W, H) => {
+    const r = rng(seed), s = W / n; g.fillStyle = grout; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = shade(checker && (i + j) % 2 ? checker : c, (r() - .5) * .15); g.fillRect(i * s + 2, j * s + 2, s - 4, s - 4); }
+    for (let i = 0; i < 5; i++) { const x = r() * W; const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(120,60,20,.4)'); gr.addColorStop(1, 'rgba(120,60,20,0)'); g.fillStyle = gr; g.fillRect(x, 0, 4 + r() * 10, H * r()); }
+    grime(g, W, H, r, .4);
+  });
+  const texPlaster = ct(512, 512, (g, W, H) => {
+    const r = rng(3); g.fillStyle = '#7d766a'; g.fillRect(0, 0, W, H); grime(g, W, H, r, .4, 20);
+    g.strokeStyle = 'rgba(20,15,10,.6)'; g.lineWidth = 1.3;
+    for (let i = 0; i < 6; i++) { g.beginPath(); let x = r() * W, y = r() * H; g.moveTo(x, y); for (let k = 0; k < 14; k++) { x += (r() - .5) * 40; y += (r() - .5) * 40; g.lineTo(x, y); } g.stroke(); }
+  });
+  const texRug = ct(512, 512, (g, W, H) => {
+    const r = rng(11); g.fillStyle = '#4a1210'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#b08a3e'; g.lineWidth = 10; g.strokeRect(24, 24, W - 48, H - 48); g.lineWidth = 3; g.strokeRect(46, 46, W - 92, H - 92);
+    g.fillStyle = 'rgba(176,138,62,.55)'; for (let i = 0; i < 4; i++) { g.save(); g.translate(W / 2, H / 2); g.rotate(i * Math.PI / 2); g.beginPath(); g.moveTo(0, -150); g.quadraticCurveTo(60, -60, 0, 0); g.quadraticCurveTo(-60, -60, 0, -150); g.fill(); g.restore(); }
+    g.beginPath(); g.arc(W / 2, H / 2, 40, 0, Math.PI * 2); g.fill(); grime(g, W, H, r, .5, 18);
+  });
+  const texWeb = ct(256, 256, g => {
+    g.strokeStyle = 'rgba(230,230,230,.85)'; g.lineWidth = 1.2;
+    for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 256, Math.sin(a) * 256); g.stroke(); }
+    for (let rr = 24; rr < 256; rr += 22) { g.beginPath(); for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; const k = rr * (1 - .08 * Math.sin(i * 2)); i ? g.lineTo(Math.cos(a) * k, Math.sin(a) * k) : g.moveTo(Math.cos(a) * k, Math.sin(a) * k); } g.stroke(); }
+  });
+  const texPortrait = ct(256, 340, (g, W, H) => {
+    const gr = g.createRadialGradient(W / 2, H * .4, 10, W / 2, H * .45, H * .7); gr.addColorStop(0, '#3a3024'); gr.addColorStop(1, '#0d0a07'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#1a1410'; g.beginPath(); g.ellipse(W / 2, H * .85, 95, 80, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#211812'; g.beginPath(); g.ellipse(W / 2, H * .36, 70, 88, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#b9a88c'; g.beginPath(); g.ellipse(W / 2, H * .4, 52, 68, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0a0705'; g.beginPath(); g.ellipse(W / 2 - 20, H * .37, 10, 13, 0, 0, Math.PI * 2); g.ellipse(W / 2 + 20, H * .37, 10, 13, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d93a2a'; g.beginPath(); g.arc(W / 2 - 20, H * .375, 2.5, 0, 7); g.arc(W / 2 + 20, H * .375, 2.5, 0, 7); g.fill();
+    g.strokeStyle = '#3a1a14'; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 - 16, H * .5); g.quadraticCurveTo(W / 2, H * .47, W / 2 + 16, H * .5); g.stroke();
+    grime(g, W, H, rng(5), .5);
+  });
+  const texClock = ct(256, 256, (g, W) => {
+    g.fillStyle = '#d8ccb0'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.strokeStyle = '#2a2018'; g.lineWidth = 6; g.stroke();
+    g.fillStyle = '#2a2018'; g.font = 'bold 26px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { const a = i / 12 * Math.PI * 2 - Math.PI / 2; g.fillText(t, 128 + Math.cos(a) * 96, 128 + Math.sin(a) * 96); });
+    g.lineWidth = 7; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + 50, 128 + 30); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 - 10, 128 - 80); g.stroke();
+    grime(g, W, W, rng(9), .3, 8);
+  });
+  const texMirror = ct(256, 320, (g, W, H) => {
+    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#8fa3a8'); gr.addColorStop(.5, '#3d4a50'); gr.addColorStop(1, '#6b7b80'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; const cx = W * .62, cy = H * .38;
+    for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(cx, cy); let x = cx, y = cy; const a = i / 9 * Math.PI * 2; for (let k = 0; k < 5; k++) { x += Math.cos(a + (Math.random() - .5) * .8) * 30; y += Math.sin(a + (Math.random() - .5) * .8) * 30; g.lineTo(x, y); } g.stroke(); }
+    g.fillStyle = 'rgba(120,10,10,.75)'; g.font = 'bold 40px Georgia'; g.textAlign = 'center'; g.fillText('GET OUT', W / 2, H * .78);
+    grime(g, W, H, rng(13), .5);
+  });
+  const texMoon = ct(256, 256, (g, W, H) => {
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0d1a3a'); gr.addColorStop(1, '#2b3f6b'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const r = rng(2); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${r() * .8})`; g.fillRect(r() * W, r() * H * .7, 1.5, 1.5); }
+    const mg = g.createRadialGradient(170, 80, 5, 170, 80, 70); mg.addColorStop(0, 'rgba(255,250,225,1)'); mg.addColorStop(.35, 'rgba(255,245,210,.95)'); mg.addColorStop(.45, 'rgba(200,210,255,.25)'); mg.addColorStop(1, 'rgba(200,210,255,0)'); g.fillStyle = mg; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#05080f'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 16) g.lineTo(x, H - 30 - r() * 40); g.lineTo(W, H); g.fill();
+  });
+  const texSpark = ct(128, 128, g => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(.18, 'rgba(255,215,120,.9)'); gr.addColorStop(.5, 'rgba(255,170,60,.25)'); gr.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.strokeStyle = 'rgba(255,240,200,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(64, 8); g.lineTo(64, 120); g.moveTo(8, 64); g.lineTo(120, 64); g.stroke(); });
+
+  const T = {
+    wood: texWood('#5a3b25', 6, 1), darkwood: texWood('#3a2416', 4, 2, .3), attic: texWood('#6b5136', 5, 4, .6),
+    stone: texStone, paperG: texPaper('#2f3a2c', '#56664a', 21), paperR: texPaper('#4a2224', '#7a4446', 22),
+    tile: texTile('#a8a498', 6, '#4d4a42', 31), checker: texTile('#b4aea0', 8, '#3a3833', 32, '#1d1c1a'), btile: texTile('#7f9893', 10, '#3d4543', 33),
+    plaster: texPlaster, rug: texRug,
+  };
+  function M(tex, rx = 1, ry = 1, o = {}) { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: t, roughness: o.r ?? .92, metalness: o.m ?? 0, color: o.color ?? 0xffffff}); }
+  const plain = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: o.r ?? .85, metalness: o.m ?? 0, emissive: o.e ?? 0, emissiveIntensity: o.ei ?? 1, transparent: !!o.t, opacity: o.op ?? 1, side: o.side ?? THREE.FrontSide});
+  const MAT = {
+    dark: M(T.darkwood, 1, 1), frame: M(T.darkwood, .3, 1.5), door: M(T.darkwood, .6, 1.4),
+    void: new THREE.MeshBasicMaterial({color: 0x000000}),
+    metal: plain(0x5a5a58, {r: .45, m: .75}), rust: plain(0x6a3b22, {r: .9, m: .35}), gold: plain(0xc9a243, {r: .3, m: .9}),
+    cloth: plain(0xcfc8b6), red: plain(0x5e1212), white: plain(0xd2ccbe, {r: .5}), black: plain(0x121110), meat: plain(0x6e2520, {r: .5}),
+    glass: plain(0xbfd8d0, {r: .1, t: true, op: .32}), cardboard: plain(0x8a6a44), sheet: plain(0xbdb6a6, {r: 1}),
+    candle: plain(0xeee5cc, {e: 0xffb050, ei: .35}), flame: new THREE.MeshBasicMaterial({color: 0xffcf6a}),
+    bulb: new THREE.MeshBasicMaterial({color: 0xffd9a0}), tube: new THREE.MeshBasicMaterial({color: 0xdff5e6}),
+    moon: new THREE.MeshBasicMaterial({map: texMoon}), web: new THREE.MeshBasicMaterial({map: texWeb, transparent: true, opacity: .45, depthWrite: false, side: THREE.DoubleSide, color: 0x9a9a9a}),
+    hit: new THREE.MeshBasicMaterial({visible: false}),
+  };
+
+  /* ---------- 모양 도우미 ---------- */
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  function add(p, geo, mat, x, y, z, ry = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; p.add(m); return m; }
+  const bx = (p, w, h, d, mat, x, y, z, ry = 0) => add(p, new THREE.BoxGeometry(w, h, d), mat, x, y + h / 2, z, ry);
+  const cy = (p, r1, r2, h, mat, x, y, z, seg = 16) => add(p, new THREE.CylinderGeometry(r1, r2, h, seg), mat, x, y + h / 2, z);
+  const sph = (p, r, mat, x, y, z) => add(p, new THREE.SphereGeometry(r, 14, 10), mat, x, y, z);
+  function plane(p, w, h, mat, x, y, z, rx = 0, ry = 0) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0, 'YXZ'); p.add(m); return m; }
+
+  /* ---------- 방 ---------- */
+  const rooms = {}; const SPOTOBJ = {}; let cur = null, curId = '';
+  function wallT(R, wall, off) {
+    const {w, d} = R;
+    return {back: {x: off, z: -d / 2, ry: 0, nx: 0, nz: 1}, front: {x: off, z: d / 2, ry: Math.PI, nx: 0, nz: -1}, left: {x: -w / 2, z: off, ry: Math.PI / 2, nx: 1, nz: 0}, right: {x: w / 2, z: off, ry: -Math.PI / 2, nx: -1, nz: 0}}[wall];
+  }
+  function onWall(R, wall, off, y = 0) { const t = wallT(R, wall, off); const g = new THREE.Group(); g.position.set(t.x, y, t.z); g.rotation.y = t.ry; R.g.add(g); return g; }
+  function doorway(R, wall, off, {w = 1.2, h = 2.2, y = 0} = {}) {
+    const g = onWall(R, wall, off, y);
+    bx(g, .14, h + .14, .14, MAT.frame, -w / 2 - .07, 0, .05); bx(g, .14, h + .14, .14, MAT.frame, w / 2 + .07, 0, .05); bx(g, w + .28, .14, .14, MAT.frame, 0, h, .05);
+    plane(g, w, h, MAT.void, 0, h / 2, .012);
+    return g;
+  }
+  function makeRoom(id, idx, o) {
+    const R = {id, ...o, g: new THREE.Group(), spots: [], exits: [], hits: [], anims: []};
+    R.g.position.set(idx * 50, 0, 0); R.g.visible = false; scene.add(R.g);
+    const {w, d, h} = R;
+    plane(R.g, w, d, o.floor, 0, 0, 0, -Math.PI / 2);
+    plane(R.g, w, d, o.ceil, 0, h, 0, Math.PI / 2);
+    plane(R.g, w, h, o.wall(w, h), 0, h / 2, -d / 2);
+    plane(R.g, w, h, o.wall(w, h), 0, h / 2, d / 2, 0, Math.PI);
+    plane(R.g, d, h, o.wall(d, h), -w / 2, h / 2, 0, 0, Math.PI / 2);
+    plane(R.g, d, h, o.wall(d, h), w / 2, h / 2, 0, 0, -Math.PI / 2);
+    if (o.base !== false) { bx(R.g, w, .14, .04, MAT.dark, 0, 0, -d / 2 + .02); bx(R.g, w, .14, .04, MAT.dark, 0, 0, d / 2 - .02); bx(R.g, .04, .14, d, MAT.dark, -w / 2 + .02, 0, 0); bx(R.g, .04, .14, d, MAT.dark, w / 2 - .02, 0, 0); }
+    // 거미줄
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => { if ((i + idx) % 3 === 2) return; const m = plane(R.g, 1.1, 1.1, MAT.web, sx * (w / 2 - .4), h - .4, sz * (d / 2 - .4), 0, Math.atan2(-sx, -sz)); m.rotation.z = sx * sz > 0 ? Math.PI / 2 : 0; });
+    rooms[id] = R; return R;
+  }
+  function spot(R, id, [hx, hy, hz], [x, y, z], open) {
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(hx, hy, hz), MAT.hit); hit.position.set(x, y + hy / 2, z); hit.userData = {kind: 'spot', id}; R.g.add(hit);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: texSpark, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false, transparent: true}));
+    sp.position.set(x, y + hy + .12, z); sp.renderOrder = 10; R.g.add(sp);
+    const o = {id, hit, sp, open, phase: Math.random() * 6}; R.spots.push(o); R.hits.push(hit); SPOTOBJ[id] = o; return o;
+  }
+  function label() {
+    const c = document.createElement('canvas'); c.width = 640; c.height = 180; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, depthTest: false, depthWrite: false, fog: false, transparent: true}));
+    sp.scale.set(1.45, .41, 1); sp.renderOrder = 20;
+    sp.userData.draw = (main, sub, locked) => {
+      const g = c.getContext('2d'); g.clearRect(0, 0, 640, 180);
+      g.fillStyle = locked ? 'rgba(20,16,14,.82)' : 'rgba(26,16,8,.85)'; g.strokeStyle = locked ? 'rgba(170,160,150,.7)' : 'rgba(240,190,90,.95)'; g.lineWidth = 5;
+      g.beginPath(); if (g.roundRect) g.roundRect(6, 6, 628, 168, 30); else g.rect(6, 6, 628, 168); g.fill(); g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = locked ? '#cfc6b8' : '#ffe2a6'; g.font = 'bold 58px system-ui, "Malgun Gothic", sans-serif'; g.fillText(main, 320, sub ? 70 : 90, 600);
+      if (sub) { g.fillStyle = locked ? '#a89f92' : '#d9c39a'; g.font = '34px system-ui, "Malgun Gothic", sans-serif'; g.fillText(sub, 320, 132, 600); }
+      tex.needsUpdate = true;
+    };
+    return sp;
+  }
+  function exit(R, to, pos, text, sub, lock) {
+    const lb = label(); lb.position.copy(pos); R.g.add(lb);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, 1.4), MAT.hit); hit.position.copy(pos); R.g.add(hit);
+    const ex = {to, pos, text, sub, lock, lb, hit, base: pos.y, phase: Math.random() * 6}; hit.userData = {kind: 'exit', ex};
+    R.exits.push(ex); R.hits.push(hit); return ex;
+  }
+  function refreshExits() {
+    for (const R of Object.values(rooms)) for (const ex of R.exits) { const lk = ex.lock && ex.lock(); ex.lb.userData.draw(lk ? '🔒 ' + ex.text.replace(/^[^\s]+\s/, '') : ex.text, lk ? lk.short : ex.sub, !!lk); }
+  }
+  function candle(p, x, y, z) { cy(p, .035, .035, .18, MAT.candle, x, y, z, 8); const f = add(p, new THREE.ConeGeometry(.018, .05, 6), MAT.flame, x, y + .21, z); return f; }
+  function lid(p, w, h, d, mat, x, y, z) { const hinge = new THREE.Group(); hinge.position.set(x, y, z - d / 2); p.add(hinge); bx(hinge, w, h, d, mat, 0, 0, d / 2); return hinge; }
+  function barrel(p, x, z, s = 1) {
+    const pts = [V(.3, 0, 0), V(.38, .25, 0), V(.41, .5, 0), V(.38, .75, 0), V(.3, 1, 0)].map(v => new THREE.Vector2(v.x * s, v.y * s));
+    const m = add(p, new THREE.LatheGeometry(pts, 18), M(T.darkwood, 2, 1), x, 0, z);
+    [.12, .5, .88].forEach(hh => { const t = add(p, new THREE.TorusGeometry((hh === .5 ? .41 : .345) * s + .01, .018, 6, 24), MAT.metal, x, hh * s, z); t.rotation.x = Math.PI / 2; });
+    const top = add(p, new THREE.CircleGeometry(.3 * s, 18), MAT.dark, x, s - .01, z); top.rotation.x = -Math.PI / 2; return m;
+  }
+
+  /* 지하실 */
+  {
+    const R = makeRoom('basement', 0, {w: 8, d: 8, h: 2.8, floor: M(T.stone, 3, 3), ceil: M(T.attic, 3, 3), wall: (a, b) => M(T.stone, a / 2.6, b / 2.6), light: {c: 0xff9440, i: 11, p: [0, 2.2, 0]}});
+    const g = R.g;
+    const stepM = M(T.wood, .4, .15);
+    for (let i = 0; i < 7; i++) bx(g, 1.5, .2 * (i + 1), .36, stepM, 2.6, 0, -1.75 - i * .36);
+    const rail = add(g, new THREE.BoxGeometry(.06, .06, 2.9), MAT.dark, 1.82, 1.55, -2.8); rail.rotation.x = .48;
+    bx(g, .07, 1.0, .07, MAT.dark, 1.82, .2, -1.6); bx(g, .07, 1.0, .07, MAT.dark, 1.82, 1.4, -3.9);
+    doorway(R, 'back', 2.6, {w: 1.1, h: 1.3, y: 1.4});
+    const shelf = onWall(R, 'left', -.8);
+    for (let k = 0; k < 3; k++) bx(shelf, 2.4, .05, .4, MAT.dark, 0, .45 + k * .6, .2);
+    bx(shelf, .06, 1.9, .4, MAT.dark, -1.2, 0, .2); bx(shelf, .06, 1.9, .4, MAT.dark, 1.2, 0, .2);
+    const jr = rng(4), jcols = [0x5a7a2a, 0x7a3a1a, 0x3a5a6a, 0x8a7a3a];
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 6; j++) { if (jr() < .25) continue; const x = -1 + j * .38 + jr() * .1; cy(shelf, .07, .07, .22, MAT.glass, x, .5 + k * .6, .2); cy(shelf, .06, .06, .1 + jr() * .1, plain(jcols[(jr() * 4) | 0], {r: .4}), x, .5 + k * .6, .2, 10); }
+    barrel(g, -1.2, 2.9); barrel(g, -2.4, 2.6); barrel(g, -3.2, 3.3, .8);
+    const tr = new THREE.Group(); tr.position.set(1.1, 0, 2.75); tr.rotation.y = Math.PI; g.add(tr);
+    bx(tr, 1.0, .5, .6, M(T.darkwood, 1, .5), 0, 0, 0); [-.35, .35].forEach(x => bx(tr, .06, .52, .62, MAT.metal, x, 0, 0));
+    const trLid = lid(tr, 1.02, .14, .62, M(T.darkwood, 1, .2), 0, .5, 0); bx(trLid, .06, .15, .63, MAT.metal, -.35, 0, .31); bx(trLid, .06, .15, .63, MAT.metal, .35, 0, .31);
+    const trGlow = bx(tr, .8, .04, .4, new THREE.MeshBasicMaterial({color: 0xffc860}), 0, .46, 0); trGlow.visible = false;
+    cy(g, .01, .01, .45, MAT.black, 0, R.h - .45, 0, 4); sph(g, .07, MAT.bulb, 0, R.h - .52, 0);
+    bx(g, .8, .7, .5, MAT.cardboard, 3.3, 0, 1.0); bx(g, .6, .5, .5, MAT.cardboard, 3.3, .7, 1.05, .3);
+    spot(R, 'trunk', [1.2, .9, .9], [1.1, 0, 2.75], t => { trLid.rotation.x = -t * 1.25; trGlow.visible = t > .2; });
+    spot(R, 'barrel', [1.0, 1.25, 1.0], [-1.2, 0, 2.9]);
+    exit(R, 'lobby', V(2.6, 2.0, -2.0), '▲ 로비로 올라가기', 'Lobby', () => roomDone('basement') ? null : {short: '지하실 보물 2개를 먼저!', msg: '🔒 계단 위 문이 잠겨 있어요.<br>지하실의 보물 2개를 먼저 찾으세요!'});
+    R.startYaw = Math.PI;
+  }
+  /* 로비 */
+  {
+    const R = makeRoom('lobby', 1, {w: 10, d: 10, h: 4.4, floor: M(T.wood, 4, 4), ceil: M(T.plaster, 3, 3), wall: (a, b) => M(T.paperG, a / 2.4, b / 2.4), light: {c: 0xffb766, i: 16, p: [0, 3.3, 0]}});
+    const g = R.g;
+    plane(g, 4, 5.5, M(T.rug), 0, .012, .6, -Math.PI / 2);
+    const sm = M(T.wood, .5, .12);
+    for (let i = 0; i < 10; i++) bx(g, 1.8, .25 * (i + 1), .4, sm, -2.6, 0, -.85 - i * .4);
+    bx(g, 1.8, 2.5, .3, sm, -2.6, 0, -4.85);
+    const ban = add(g, new THREE.BoxGeometry(.08, .08, 4.3), MAT.dark, -1.66, 2.15, -2.65); ban.rotation.x = .56;
+    for (let i = 0; i < 10; i++) bx(g, .04, .9, .04, MAT.dark, -1.66, .25 * (i + 1), -.85 - i * .4);
+    bx(g, .14, 1.2, .14, MAT.dark, -1.66, 0, -.7); sph(g, .09, MAT.dark, -1.66, 1.25, -.7);
+    doorway(R, 'back', -2.6, {w: 1.4, h: 1.8, y: 2.5});
+    doorway(R, 'left', 2.6, {w: 1.1, h: 2.1}); doorway(R, 'right', -2.4); doorway(R, 'right', 2.6);
+    // 현관문
+    const fd = onWall(R, 'front', 0);
+    bx(fd, .2, 3.1, .2, MAT.frame, -1.1, 0, .08); bx(fd, .2, 3.1, .2, MAT.frame, 1.1, 0, .08); bx(fd, 2.4, .25, .2, MAT.frame, 0, 3.0, .08);
+    const outside = plane(fd, 2.0, 2.95, new THREE.MeshBasicMaterial({color: 0xfff1d0}), 0, 1.48, .01);
+    const doorL = new THREE.Group(); doorL.position.set(-1, 0, .06); fd.add(doorL);
+    const doorR = new THREE.Group(); doorR.position.set(1, 0, .06); fd.add(doorR);
+    bx(doorL, 1, 2.95, .08, MAT.door, .5, 0, 0); bx(doorR, 1, 2.95, .08, MAT.door, -.5, 0, 0);
+    [[doorL, .5], [doorR, -.5]].forEach(([d, x]) => { bx(d, .6, .9, .02, MAT.dark, x, .4, .05); bx(d, .6, .9, .02, MAT.dark, x, 1.6, .05); sph(d, .05, MAT.gold, x * .15, 1.35, .07); });
+    const chains = new THREE.Group(); fd.add(chains);
+    [-.62, .62].forEach(a => { const c = add(chains, new THREE.BoxGeometry(2.3, .07, .05), MAT.metal, 0, 1.45, .16); c.rotation.z = a; });
+    bx(chains, .3, .36, .12, MAT.rust, 0, 1.27, .17); add(chains, new THREE.TorusGeometry(.1, .025, 6, 14, Math.PI), MAT.metal, 0, 1.63, .17);
+    R.front = {doorL, doorR, chains, outside};
+    // 괘종시계
+    const ck = new THREE.Group(); ck.position.set(2.5, 0, -4.7); g.add(ck);
+    bx(ck, .75, 1.7, .45, MAT.dark, 0, 0, 0); bx(ck, .9, .7, .5, MAT.dark, 0, 1.7, 0); bx(ck, .95, .1, .55, MAT.dark, 0, 2.4, 0);
+    const face = add(ck, new THREE.CircleGeometry(.3, 28), new THREE.MeshStandardMaterial({map: texClock, roughness: .7}), 0, 2.05, .26);
+    bx(ck, .4, .9, .02, MAT.glass, 0, .55, .23); cy(ck, .01, .01, .6, MAT.gold, 0, .8, .2, 6); const pend = add(ck, new THREE.CylinderGeometry(.1, .1, .02, 18), MAT.gold, 0, .78, .2); pend.rotation.x = Math.PI / 2;
+    spot(R, 'clock', [1.0, 2.5, .9], [2.5, 0, -4.5]);
+    // 초상화 + 소파
+    const pw = onWall(R, 'left', -1.4);
+    bx(pw, 1.15, 1.45, .08, MAT.gold, 0, 1.55, .04); plane(pw, .92, 1.2, new THREE.MeshStandardMaterial({map: texPortrait, roughness: .8}), 0, 2.27, .09);
+    spot(R, 'portrait', [.5, 1.6, 1.3], [-4.7, 1.45, -1.4]);
+    const so = onWall(R, 'left', -1.4);
+    bx(so, 2.0, .45, .8, MAT.red, 0, 0, .45); bx(so, 2.0, .7, .2, MAT.red, 0, .4, .12); bx(so, .2, .3, .8, MAT.red, -1, .4, .45); bx(so, .2, .3, .8, MAT.red, 1, .4, .45);
+    plane(so, 1.6, .7, MAT.sheet, .1, .5, .82, -.4);
+    // 샹들리에
+    const ch = new THREE.Group(); ch.position.set(0, 3.3, 0); g.add(ch); cy(ch, .015, .015, 1.1, MAT.metal, 0, 0, 0, 4);
+    const ring = add(ch, new THREE.TorusGeometry(.6, .03, 6, 30), MAT.gold, 0, 0, 0); ring.rotation.x = Math.PI / 2;
+    R.flames = [];
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; if (i === 2) continue; R.flames.push(candle(ch, Math.cos(a) * .6, .02, Math.sin(a) * .6)); }
+    // 협탁
+    bx(g, .6, .8, .5, MAT.dark, -3.2, 0, 4.6); R.flames.push(candle(g, -3.3, .8, 4.6)); cy(g, .12, .08, .35, plain(0x3a5a6a, {r: .3}), -3.05, .8, 4.6, 12);
+    bx(g, .6, .8, .5, MAT.dark, 3.2, 0, 4.6);
+    exit(R, 'bedroom', V(-2.6, 2.0, -1.3), '▲ 2층 방', 'Bedroom');
+    exit(R, 'basement', V(-4.25, 1.5, 2.6), '▼ 지하실', 'Basement');
+    exit(R, 'kitchen', V(4.25, 1.5, -2.4), '▶ 주방', 'Kitchen');
+    exit(R, 'bathroom', V(4.25, 1.5, 2.6), '▶ 화장실', 'Bathroom');
+    exit(R, 'outside', V(0, 1.7, 4.15), '🚪 현관문 · 탈출!', '밖으로 나가기', () => solvedCount() >= 12 ? null : {short: `보물 ${solvedCount()}/12 · 다 모으면 열려요`, msg: `🔒 현관문이 쇠사슬로 잠겨 있어요.<br>보물 12개를 모두 모아야 열려요. (지금 <b>${solvedCount()}/12</b>)`});
+    R.startYaw = Math.PI;
+  }
+  /* 주방 */
+  {
+    const R = makeRoom('kitchen', 2, {w: 8, d: 7, h: 3.2, floor: M(T.checker, 2, 2), ceil: M(T.plaster, 2, 2), wall: (a, b) => M(T.tile, a / 2, b / 2), light: {c: 0xc6e6cc, i: 6, p: [0, 2.9, 0]}, flick: 'tube'});
+    const g = R.g; const cab = M(T.darkwood, 1.5, .5), top = plain(0x4c4a44, {r: .6});
+    doorway(R, 'left', 1.0);
+    bx(g, 5.4, .9, .65, cab, -.9, 0, -3.15); bx(g, 5.5, .05, .7, top, -.9, .9, -3.13);
+    bx(g, 5.4, .75, .38, cab, -.9, 1.75, -3.3);
+    bx(g, .8, .92, .66, MAT.black, 2.3, 0, -3.15); [[-.18, -.15], [.18, -.15], [-.18, .15], [.18, .15]].forEach(([x, z]) => { const b = add(g, new THREE.TorusGeometry(.1, .015, 6, 16), MAT.metal, 2.3 + x, .93, -3.15 + z); b.rotation.x = Math.PI / 2; });
+    cy(g, .16, .14, .2, MAT.rust, 2.12, .93, -3.0, 12);
+    bx(g, .7, .06, .45, MAT.black, -1.6, .885, -3.1);
+    bx(g, 1.4, .05, .14, MAT.tube, 0, R.h - .12, 0); bx(g, 1.5, .06, .2, MAT.metal, 0, R.h - .07, 0);
+    // 식탁 + 레디의 실험 유리병
+    const tb = new THREE.Group(); tb.position.set(.3, 0, 1.7); g.add(tb);
+    bx(tb, 1.7, .06, .95, MAT.dark, 0, .74, 0); [[-.75, -.4], [.75, -.4], [-.75, .4], [.75, .4]].forEach(([x, z]) => bx(tb, .07, .74, .07, MAT.dark, x, 0, z));
+    plane(tb, 1.2, .7, MAT.sheet, 0, .801, 0, -Math.PI / 2);
+    const jar = (x, kind) => {
+      cy(tb, .12, .12, .3, MAT.glass, x, .8, 0, 18); bx(tb, .14, .07, .1, MAT.meat, x, .81, 0);
+      if (kind === 'seal') { cy(tb, .13, .13, .04, plain(0x7a1d12, {r: .5}), x, 1.1, 0, 18); cy(tb, .135, .135, .08, plain(0x9a2a18, {r: .4}), x, 1.04, 0, 18); }
+      if (kind === 'cloth') { cy(tb, .13, .17, .05, MAT.cloth, x, 1.09, 0, 18); }
+      if (kind === 'open') { for (let i = 0; i < 7; i++) { const m = add(tb, new THREE.CapsuleGeometry(.008, .025, 3, 6), MAT.white, x - .05 + Math.random() * .1, .89, -.03 + Math.random() * .06); m.rotation.z = Math.PI / 2; m.rotation.y = Math.random() * 3; } }
+    };
+    jar(-.4, 'open'); jar(0, 'seal'); jar(.4, 'cloth');
+    bx(tb, .45, .9, .45, MAT.dark, -.4, 0, .9); bx(tb, .45, .5, .05, MAT.dark, -.4, .9, 1.1);
+    spot(R, 'jar', [.6, .55, .6], [.3, .74, 1.7]);
+    // 찬장
+    const cb = onWall(R, 'right', -.6);
+    bx(cb, 1.3, 2.3, .5, MAT.dark, 0, 0, .25); bx(cb, 1.2, .9, .02, M(T.darkwood, .5, .5), 0, .1, .51);
+    for (let k = 0; k < 2; k++) for (let j = 0; j < 3; j++) { const p = add(cb, new THREE.CylinderGeometry(.13, .13, .02, 18), MAT.white, -.35 + j * .35, 1.3 + k * .5 + .15, .2); p.rotation.x = Math.PI / 2 - .2; }
+    const cbDoor = new THREE.Group(); cbDoor.position.set(-.6, 1.1, .52); cb.add(cbDoor);
+    bx(cbDoor, 1.2, 1.1, .03, MAT.glass, .6, 0, 0); bx(cbDoor, 1.2, .05, .04, MAT.dark, .6, 0, 0); bx(cbDoor, 1.2, .05, .04, MAT.dark, .6, 1.05, 0); bx(cbDoor, .05, 1.1, .04, MAT.dark, .6, 0, 0);
+    spot(R, 'cupboard', [.8, 2.3, 1.4], [3.6, 0, -.6], t => { cbDoor.rotation.y = -t * 1.5; });
+    // 냉장고
+    bx(g, .8, 1.8, .7, plain(0xc8c2b0, {r: .5}), 3.4, 0, 2.9); bx(g, .05, .5, .05, MAT.metal, 3.05, 1.0, 2.52);
+    exit(R, 'lobby', V(-3.3, 1.5, 1.0), '◀ 로비', 'Lobby');
+  }
+  /* 화장실 */
+  {
+    const R = makeRoom('bathroom', 3, {w: 5.5, d: 5, h: 3, floor: M(T.btile, 1.5, 1.5), ceil: M(T.plaster, 1.5, 1.5), wall: (a, b) => M(T.btile, a / 1.6, b / 1.6), light: {c: 0xa8c0f0, i: 4, p: [0, 2.7, 0]}});
+    const g = R.g; const enamel = plain(0xa8a294, {r: .35});
+    doorway(R, 'left', .8);
+    const tub = new THREE.Group(); tub.position.set(.6, 0, -1.95); g.add(tub);
+    bx(tub, 1.8, .55, .8, enamel, 0, .12, 0); plane(tub, 1.6, .6, plain(0x2a3a22, {r: .1}), 0, .6, 0, -Math.PI / 2);
+    [[-.8, -.32], [.8, -.32], [-.8, .32], [.8, .32]].forEach(([x, z]) => sph(tub, .07, MAT.gold, x, .07, z));
+    bx(tub, .05, .5, .05, MAT.metal, -.75, .67, -.35);
+    plane(g, .7, 2.1, plain(0x7a8a6a, {r: 1, t: true, op: .75, side: THREE.DoubleSide}), -.15, 1.65, -1.52);
+    cy(g, .012, .012, 2.0, MAT.metal, .6, 2.68, -1.52, 4).rotation.z = Math.PI / 2;
+    spot(R, 'tub', [2.0, .8, 1.0], [.6, 0, -1.95]);
+    const sk = onWall(R, 'right', -.2);
+    cy(sk, .08, .12, .8, enamel, 0, 0, .3, 12); bx(sk, .6, .14, .45, enamel, 0, .8, .25);
+    bx(sk, .8, 1.0, .05, MAT.gold, 0, 1.25, .02); plane(sk, .68, .88, new THREE.MeshStandardMaterial({map: texMirror, roughness: .2, metalness: .3}), 0, 1.75, .05);
+    spot(R, 'mirror', [.6, 1.25, 1.0], [2.4, 1.0, -.2]);
+    const tl = new THREE.Group(); tl.position.set(2.1, 0, 1.7); tl.rotation.y = -Math.PI / 2; g.add(tl);
+    cy(tl, .17, .2, .4, enamel, 0, 0, 0, 14); bx(tl, .45, .45, .18, enamel, 0, .35, -.25);
+    cy(g, .01, .01, .3, MAT.black, 0, R.h - .3, 0, 4); sph(g, .06, MAT.bulb, 0, R.h - .36, 0);
+    exit(R, 'lobby', V(-2.0, 1.5, .8), '◀ 로비', 'Lobby');
+  }
+  /* 2층 방 */
+  {
+    const R = makeRoom('bedroom', 4, {w: 8, d: 8, h: 3.2, floor: M(T.wood, 3, 3), ceil: M(T.plaster, 2, 2), wall: (a, b) => M(T.paperR, a / 2.4, b / 2.4), light: {c: 0xff8a50, i: 10, p: [.6, 1.6, -3.0]}});
+    const g = R.g;
+    doorway(R, 'front', -2.4);
+    // 사다리 + 천장 뚜껑
+    plane(g, 1.0, 1.0, MAT.void, 2.8, R.h - .01, -3.3, Math.PI / 2);
+    const lad = new THREE.Group(); lad.position.set(2.8, 0, -3.0); lad.rotation.x = -.18; g.add(lad);
+    bx(lad, .06, 3.3, .06, MAT.dark, -.3, 0, 0); bx(lad, .06, 3.3, .06, MAT.dark, .3, 0, 0);
+    for (let i = 0; i < 9; i++) bx(lad, .6, .04, .05, MAT.dark, 0, .3 + i * .33, 0);
+    // 침대
+    const bd = new THREE.Group(); bd.position.set(-2.9, 0, -1.0); g.add(bd);
+    bx(bd, 2.1, .4, 1.5, MAT.dark, 0, 0, 0); bx(bd, 2.0, .22, 1.4, MAT.cloth, 0, .4, 0); bx(bd, 1.1, .08, 1.45, MAT.red, .45, .6, 0);
+    bx(bd, .1, 1.3, 1.6, MAT.dark, -1.05, 0, 0); bx(bd, .4, .12, .9, MAT.white, -.75, .62, 0);
+    sph(bd, .09, plain(0xd8c8b0), -.55, .82, .25); bx(bd, .14, .2, .1, MAT.red, -.4, .68, .25);
+    // 창문
+    const wn = onWall(R, 'back', -1.6);
+    plane(wn, 1.0, 1.3, MAT.moon, 0, 1.75, .02); bx(wn, 1.1, .07, .08, MAT.dark, 0, 1.06, .04); bx(wn, 1.1, .07, .08, MAT.dark, 0, 2.38, .04); bx(wn, .07, 1.3, .08, MAT.dark, 0, 1.1, .04); bx(wn, 1.1, .05, .06, MAT.dark, 0, 1.73, .04);
+    plane(wn, .45, 2.2, plain(0x4a0e0e, {side: THREE.DoubleSide}), -.72, 1.45, .1); plane(wn, .45, 2.2, plain(0x4a0e0e, {side: THREE.DoubleSide}), .72, 1.45, .1);
+    // 책상 + 오르골
+    const dk = new THREE.Group(); dk.position.set(.6, 0, -3.65); g.add(dk);
+    bx(dk, 1.3, .05, .6, MAT.dark, 0, .74, 0); [[-.6, -.25], [.6, -.25], [-.6, .25], [.6, .25]].forEach(([x, z]) => bx(dk, .05, .74, .05, MAT.dark, x, 0, z));
+    bx(dk, .3, .13, .2, plain(0x6a3a20, {r: .5}), 0, .79, .05); const mbLid = lid(dk, .31, .04, .21, MAT.gold, 0, .92, .05);
+    const dancer = cy(dk, .015, .03, .08, plain(0xf0d8e0), 0, .92, .05, 8); dancer.visible = false;
+    R.flames = [candle(dk, -.45, .79, 0)];
+    spot(R, 'musicbox', [.6, .5, .6], [.6, .74, -3.6], t => { mbLid.rotation.x = -t * 1.6; dancer.visible = t > .3; });
+    // 옷장
+    const wd = onWall(R, 'right', 1.0);
+    bx(wd, 1.5, 2.4, .65, MAT.dark, 0, 0, .33); bx(wd, 1.6, .12, .7, MAT.dark, 0, 2.4, .33);
+    const wdL = new THREE.Group(); wdL.position.set(-.74, .1, .66); wd.add(wdL); bx(wdL, .73, 2.2, .04, M(T.darkwood, .4, 1.2), .365, 0, 0); sph(wdL, .03, MAT.gold, .65, 1.1, .04);
+    const wdR = new THREE.Group(); wdR.position.set(.74, .1, .66); wd.add(wdR); bx(wdR, .73, 2.2, .04, M(T.darkwood, .4, 1.2), -.365, 0, 0); sph(wdR, .03, MAT.gold, -.65, 1.1, .04);
+    wdL.rotation.y = -.08;
+    spot(R, 'wardrobe', [.9, 2.4, 1.6], [3.5, 0, 1.0], t => { wdL.rotation.y = -.08 - t * 1.3; wdR.rotation.y = t * 1.3; });
+    exit(R, 'lobby', V(-2.4, 1.5, 3.3), '▼ 로비로 내려가기', 'Lobby');
+    exit(R, 'attic', V(2.8, 1.8, -2.4), '▲ 다락방', 'Attic');
+  }
+  /* 다락방 */
+  {
+    const R = makeRoom('attic', 5, {w: 8, d: 6, h: 2.8, floor: M(T.attic, 3, 2), ceil: M(T.attic, 3, 2), wall: (a, b) => M(T.attic, a / 2.6, b / 2.6), light: {c: 0xffa860, i: 9, p: [-1, 2.2, -.5]}});
+    const g = R.g; const rm = M(T.attic, 3, .6);
+    for (const s of [-1, 1]) { const p = plane(g, 8, 3.25, rm, 0, 2.1, s * 1.5, 0, 0); p.rotation.set(s * (Math.PI / 2 - .44) * -1 + (s > 0 ? Math.PI : 0), 0, 0); }
+    for (let x = -3.5; x <= 3.5; x += 1.4) for (const s of [-1, 1]) { const b = add(g, new THREE.BoxGeometry(.12, .14, 3.4), MAT.dark, x, 2.05, s * 1.5); b.rotation.x = s * .44; }
+    bx(g, 8, .16, .16, MAT.dark, 0, 2.7, 0);
+    // 바닥 뚜껑 + 사다리 끝
+    plane(g, .95, .95, MAT.void, 2.6, .014, 1.6, -Math.PI / 2);
+    bx(g, 1.05, .05, .08, MAT.dark, 2.6, 0, 1.12); bx(g, 1.05, .05, .08, MAT.dark, 2.6, 0, 2.08);
+    bx(g, .06, .7, .06, MAT.dark, 2.3, 0, 1.25); bx(g, .06, .7, .06, MAT.dark, 2.9, 0, 1.25);
+    // 둥근 창
+    const rw = onWall(R, 'left', 0);
+    add(rw, new THREE.CircleGeometry(.45, 24), MAT.moon, 0, 1.55, .02); const fr = add(rw, new THREE.TorusGeometry(.47, .05, 8, 28), MAT.dark, 0, 1.55, .04);
+    bx(rw, .9, .05, .05, MAT.dark, 0, 1.53, .05); bx(rw, .05, .9, .05, MAT.dark, 0, 1.1, .05);
+    // 흔들의자
+    const chr = new THREE.Group(); chr.position.set(-1.6, 0, -1.0); chr.rotation.y = .5; g.add(chr);
+    const rk = new THREE.Group(); chr.add(rk);
+    for (const x of [-.25, .25]) { const r = add(rk, new THREE.TorusGeometry(.6, .025, 6, 20, 1.2), MAT.dark, x, .62, 0); r.rotation.set(0, Math.PI / 2, Math.PI + .97); }
+    bx(rk, .58, .05, .5, MAT.dark, 0, .45, 0); bx(rk, .58, .75, .05, MAT.dark, 0, .48, -.26);
+    for (const x of [-.25, .25]) for (const z of [-.2, .2]) bx(rk, .04, .42, .04, MAT.dark, x, .05, z);
+    bx(rk, .45, .3, .04, MAT.red, 0, .7, -.22);
+    R.anims.push(t => { rk.rotation.x = Math.sin(t * 1.6) * .12; });
+    spot(R, 'chair', [.9, 1.3, .9], [-1.6, 0, -1.0]);
+    // 상자
+    const cht = new THREE.Group(); cht.position.set(1.7, 0, -2.2); g.add(cht);
+    bx(cht, .9, .45, .55, M(T.darkwood, .8, .4), 0, 0, 0); [-.3, .3].forEach(x => bx(cht, .05, .46, .57, MAT.gold, x, 0, 0));
+    const chLid = lid(cht, .92, .12, .57, M(T.darkwood, .8, .2), 0, .45, 0);
+    const chGlow = bx(cht, .75, .03, .4, new THREE.MeshBasicMaterial({color: 0xffd36a}), 0, .41, 0); chGlow.visible = false;
+    spot(R, 'chest', [1.1, .8, .8], [1.7, 0, -2.2], t => { chLid.rotation.x = -t * 1.3; chGlow.visible = t > .2; });
+    // 잡동사니
+    bx(g, .7, .55, .6, MAT.cardboard, -3.2, 0, 1.9, .2); bx(g, .55, .45, .5, MAT.cardboard, -3.1, .55, 1.95, -.3); bx(g, .6, .5, .5, MAT.cardboard, 3.3, 0, -.6);
+    bx(g, 1.1, .8, .6, plain(0x6e695c, {r: 1}), -1.2, 0, 2.45);
+    cy(g, .02, .02, 1.0, MAT.dark, -3.1, 0, -2.2, 6); add(g, new THREE.LatheGeometry([new THREE.Vector2(.0, 0), new THREE.Vector2(.2, .02), new THREE.Vector2(.17, .25), new THREE.Vector2(.22, .5), new THREE.Vector2(.12, .6), new THREE.Vector2(.0, .62)], 14), MAT.cloth, -3.1, 1.0, -2.2);
+    exit(R, 'bedroom', V(2.6, 1.3, 1.6), '▼ 방으로 내려가기', 'Bedroom');
+    R.startYaw = Math.PI;
+  }
+
+  /* ---------- 방 이동 ---------- */
+  let yaw = 0, pitch = 0, busy = false, started = false;
+  const camLocal = V(0, 1.6, 0);
+  function setRoom(id, from) {
+    for (const R of Object.values(rooms)) R.g.visible = R.id === id;
+    cur = rooms[id]; curId = id;
+    const back = from && cur.exits.find(x => x.to === from);
+    camLocal.set(0, 1.6, 0); pitch = 0;
+    yaw = back ? Math.atan2(back.pos.x, back.pos.z) : (cur.startYaw ?? 0);
+    const L = cur.light; roomLight.color.setHex(L.c); roomLight.intensity = L.i; roomLight.position.set(cur.g.position.x + L.p[0], L.p[1], L.p[2]);
+    flash.target.updateMatrixWorld();
+    const [ko, en] = ROOM_INFO[id]; $('#roomName').innerHTML = `${ko}<small>${en}</small>`;
+    if (S && started) { S.room = id; save(); }
+  }
+  const tween = (ms, fn) => new Promise(res => { const t0 = performance.now(); const step = now => { const t = Math.min(1, (now - t0) / ms); fn(t); t < 1 ? requestAnimationFrame(step) : res(); }; requestAnimationFrame(step); });
+  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+  const fadeEl = $('#fade');
+  async function goTo(ex) {
+    const lk = ex.lock && ex.lock();
+    if (lk) { sfx.locked(); toast(lk.msg); return; }
+    if (ex.to === 'outside') return escapeHouse();
+    busy = true; sfx.steps();
+    const from = camLocal.clone(), to = V(ex.pos.x, 1.6, ex.pos.z).lerp(from, .25);
+    const y0 = yaw, dy = angDiff(yaw, Math.atan2(-(ex.pos.x - from.x), -(ex.pos.z - from.z))), p0 = pitch;
+    await tween(950, t => { const e = ease(t); yaw = y0 + dy * Math.min(1, e * 1.8); pitch = p0 * (1 - e); camLocal.lerpVectors(from, to, e); fadeEl.style.opacity = t > .5 ? (t - .5) / .5 : 0; });
+    setRoom(ex.to, curId);
+    await tween(450, t => { fadeEl.style.opacity = 1 - t; });
+    busy = false;
+  }
+
+  /* ---------- 보물 / 문제 ---------- */
+  let Q = null;
+  function openSpot(id) {
+    if (S.solved[id]) return;
+    const i = SPOTS.findIndex(s => s.id === id), sp = SPOTS[i], q = S.qs[i];
+    Q = {id, i, q, choices: shuffle(q.c), wrong: new Set(), done: false};
+    $('#qWhere').textContent = `${ROOM_INFO[sp.room][0]} · ${sp.obj}`;
+    drawQuiz(); $('#quiz').classList.remove('hidden'); sfx.creak();
+  }
+  function drawQuiz() {
+    const parts = esc(Q.q.s).split('___');
+    $('#qSent').innerHTML = parts[0] + `<span class="blank ${Q.done ? 'ok' : ''}">${Q.done ? esc(Q.q.a) : '&nbsp;'}</span>` + (parts.slice(1).join('___'));
+    $('#qChoices').innerHTML = Q.choices.map(c => `<button class="choice ${Q.wrong.has(c) ? 'no' : ''} ${Q.done && c === Q.q.a ? 'yes' : ''}" data-c="${esc(c)}" ${Q.wrong.has(c) || Q.done ? 'disabled' : ''}>${esc(c)}</button>`).join('');
+  }
+  $('#qChoices').addEventListener('click', e => {
+    const b = e.target.closest('.choice'); if (!b || !Q || Q.done) return;
+    const c = b.dataset.c;
+    if (c === Q.q.a) {
+      Q.done = true; sfx.right(); drawQuiz();
+      $('#qMean').innerHTML = `<b>${esc(Q.q.a)}</b> = ${esc(Q.q.k || '')}`;
+      const id = Q.id;
+      S.solved[id] = true; save(); updateHud();
+      setTimeout(() => { $('#quiz').classList.add('hidden'); $('#qMean').innerHTML = ''; Q = null; revealItem(id); }, 1300);
+    } else {
+      Q.wrong.add(c); S.mistakes++; save(); updateHud(); sfx.wrong();
+      const fl = $('#flash'); fl.style.transition = 'none'; fl.style.opacity = 1; requestAnimationFrame(() => { fl.style.transition = 'opacity .9s'; fl.style.opacity = 0; });
+      drawQuiz(); $('#qMean').innerHTML = `<span class="whisper">${WHISPERS[Math.random() * WHISPERS.length | 0]}</span>`;
+      if (navigator.vibrate) navigator.vibrate(120);
+    }
+  });
+  $('#qClose').onclick = () => { $('#quiz').classList.add('hidden'); $('#qMean').innerHTML = ''; Q = null; };
+  async function revealItem(id) {
+    const o = SPOTOBJ[id], sp = SPOTS.find(s => s.id === id);
+    o.sp.visible = false; o.hit.userData.kind = 'done';
+    if (o.open) tween(900, t => o.open(ease(t)));
+    sfx.item();
+    const last = sp.iname.charCodeAt(sp.iname.length - 1);
+    const josa = last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 ? '을' : '를';
+    $('#gIcon').textContent = sp.item; $('#gName').textContent = sp.iname + josa + ' 찾았다!';
+    const n = solvedCount();
+    $('#gSub').innerHTML = n >= 12 ? '🔓 철컥! 어디선가 자물쇠 풀리는 소리가 들렸다…<br><b>로비의 현관문</b>으로 가세요!' : roomDone(sp.room) ? `이 방의 보물을 모두 찾았어요! (${n}/12)` : `보물 ${n}/12`;
+    $('#getItem').classList.remove('hidden');
+    updateInv(id);
+    refreshExits();
+    if (n >= 12) { sfx.unlock(); rooms.lobby.front.chains.visible = false; }
+  }
+  $('#gOk').onclick = () => { $('#getItem').classList.add('hidden'); if (curId === 'basement' && roomDone('basement') && solvedCount() === 2) toast('🔓 계단 위 문이 열렸어요! <b>▲ 로비로 올라가기</b>를 눌러 보세요.', 3500); };
+
+  /* ---------- 탈출 ---------- */
+  async function escapeHouse() {
+    busy = true; S.done = true; S.ms = Date.now() - S.started; S.room = 'lobby'; save(); updateHud();
+    sfx.creak(); sfx.unlock();
+    const F = rooms.lobby.front;
+    for (const ex of rooms.lobby.exits) ex.lb.visible = false;
+    $('#hud').classList.add('hidden');
+    const y0 = yaw, dy = angDiff(yaw, Math.PI), p0 = pitch;
+    await tween(700, t => { yaw = y0 + dy * ease(t); pitch = p0 * (1 - ease(t)); });
+    await tween(1400, t => { const e = ease(t); F.doorL.rotation.y = -e * 1.45; F.doorR.rotation.y = e * 1.45; roomLight.intensity = 16 + e * 40; roomLight.color.setHex(0xfff0d0); });
+    sfx.steps();
+    fadeEl.style.background = '#fff6e0';
+    const from = camLocal.clone();
+    await tween(1600, t => { camLocal.lerpVectors(from, V(0, 1.6, 5.2), ease(t)); fadeEl.style.opacity = Math.max(0, (t - .35) / .65); });
+    showEnd();
+    await tween(600, t => { fadeEl.style.opacity = 1 - t; });
+    fadeEl.style.background = '#000';
+    busy = false;
+  }
+  async function submitRecord() {
+    const rec = {no: S.no, name: S.name, mistakes: S.mistakes, ms: S.ms};
+    $('#eRetrySave').classList.add('hidden');
+    $('#eRank').textContent = '…'; $('#eNote').textContent = '기록을 저장하는 중…';
+    try {
+      let res;
+      if (SHEET_URL) { res = await call({action: 'save', row: rec}); if (!res.ok) throw new Error(res.error); }
+      else {
+        const all = localRecords(); const old = all[rec.no];
+        const attempts = (old?.attempts || 0) + 1;
+        const improved = better(rec, old);
+        all[rec.no] = improved ? {...rec, at: new Date().toISOString(), attempts} : {...old, attempts};
+        localStorage.setItem(LOCAL_REC, JSON.stringify(all));
+        res = {ok: true, improved, best: all[rec.no], ...rankOf(Object.values(all), rec.no)};
+      }
+      S.result = {rank: res.rank, total: res.total, improved: res.improved, best: res.best}; save();
+      drawResult();
+    } catch (e) {
+      $('#eRank').textContent = '?'; $('#eNote').textContent = '기록을 저장하지 못했어요 (' + e.message + '). 인터넷 연결을 확인하고 아래 버튼을 눌러 주세요.';
+      $('#eRetrySave').classList.remove('hidden');
+    }
+  }
+  function drawResult() {
+    const r = S.result; if (!r) return;
+    $('#eRank').textContent = r.rank ? r.rank + '등' : '-';
+    $('#eRankSub').textContent = `${classOf(S.no).replace('-', '학년 ')}반 ${r.total}명 중`;
+    $('#eNote').innerHTML = r.improved ? (SHEET_URL ? '✅ 최고 기록으로 저장했어요!' : '✅ 이 기기에 저장했어요 (연습 모드).')
+      : `저장된 최고 기록(실수 ${r.best?.mistakes ?? '-'} · ${r.best ? fmtTime(r.best.ms) : '-'})이 더 좋아서 순위는 그 기록으로 매겨져요.`;
+  }
+  function showEnd() {
+    $('#hud').classList.add('hidden');
+    $('#eWho').textContent = `${S.no} ${S.name}`;
+    $('#eTime').textContent = fmtTime(S.ms); $('#eMiss').textContent = S.mistakes + '번';
+    $('#eReview').innerHTML = '<b style="display:block;margin-bottom:4px;column-span:all">오늘의 단어</b>' + [...new Map(S.qs.map(q => [q.a, q])).values()].map(q => `<div><b>${esc(q.a)}</b> ${esc(q.k || '')}</div>`).join('');
+    $('#end').classList.remove('hidden');
+    if (S.result) drawResult(); else submitRecord();
+  }
+  $('#eRetrySave').onclick = submitRecord;
+  $('#eAgain').onclick = async () => {
+    $('#eAgain').disabled = true;
+    const qs = await fetchQuestions();
+    S = newState(S.no, S.name, qs); save(); location.reload();
+  };
+
+  /* ---------- HUD ---------- */
+  function updateHud() {
+    if (!S) return;
+    $('#tMiss').textContent = S.mistakes; $('#tItems').textContent = solvedCount();
+    $('#tTime').textContent = fmtTime(S.done ? S.ms : Date.now() - S.started);
+  }
+  function updateInv(newId) {
+    $('#inv').innerHTML = SPOTS.map(s => `<div class="slot ${S.solved[s.id] ? 'got' : ''} ${s.id === newId ? 'new' : ''}" title="${S.solved[s.id] ? s.iname : '?'}">${S.solved[s.id] ? s.item : ''}</div>`).join('');
+  }
+  setInterval(() => { if (started && S && !S.done) updateHud(); }, 1000);
+  $('#bSound').textContent = sfx.on ? '🔊' : '🔇';
+  $('#bSound').onclick = () => { sfx.init(); $('#bSound').textContent = sfx.toggle() ? '🔊' : '🔇'; };
+  $('#bMap').onclick = () => {
+    $('#mGrid').innerHTML = ROOM_ORDER.map(id => { const sp = SPOTS.filter(s => s.room === id), n = sp.filter(s => S.solved[s.id]).length; return `<div class="mroom ${id === curId ? 'here' : ''} ${n === sp.length ? 'done' : ''}"><b>${ROOM_INFO[id][0]}</b>${id === curId ? '📍 지금 여기 · ' : ''}${n}/${sp.length} ${n === sp.length ? '✓' : ''}</div>`; }).join('');
+    $('#map').classList.remove('hidden');
+  };
+  $('#mClose').onclick = () => $('#map').classList.add('hidden');
+  $('#map').onclick = e => { if (e.target.id === 'map') $('#map').classList.add('hidden'); };
+
+  /* ---------- 입력: 밀어서 둘러보기 / 눌러서 선택 ---------- */
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let drag = null;
+  function pick(e) {
+    const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(cur.hits, false).filter(h => h.object.userData.kind !== 'done');
+    return hits[0]?.object.userData || null;
+  }
+  canvas.addEventListener('pointerdown', e => { if (!started || busy) return; drag = {x: e.clientX, y: e.clientY, yaw, pitch, moved: false}; canvas.setPointerCapture(e.pointerId); sfx.init(); });
+  canvas.addEventListener('pointermove', e => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) > 8) drag.moved = true;
+      if (drag.moved) { const k = 2.4 / Math.max(innerWidth, 600); yaw = drag.yaw + dx * k; pitch = Math.max(-.55, Math.min(.5, drag.pitch + dy * k)); hideHint(); }
+    } else if (started && !busy && e.pointerType === 'mouse') canvas.style.cursor = pick(e) ? 'pointer' : 'grab';
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (!drag) return; const d = drag; drag = null;
+    if (d.moved || busy) return;
+    const u = pick(e); if (!u) return;
+    if (u.kind === 'spot') { hideHint(); openSpot(u.id); }
+    else if (u.kind === 'exit') goTo(u.ex);
+  });
+  canvas.addEventListener('pointercancel', () => drag = null);
+  let hintHidden = false;
+  function hideHint() { if (hintHidden) return; hintHidden = true; setTimeout(() => $('#hint').style.opacity = 0, 1500); }
+
+  /* ---------- 그리기 루프 ---------- */
+  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1 ? 82 : 72; camera.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+  const clock = new THREE.Clock();
+  function loop() {
+    const t = clock.getElapsedTime();
+    if (!started) yaw += .0016;
+    camera.position.copy(cur.g.position).add(camLocal);
+    camera.rotation.set(pitch, yaw, 0);
+    for (const ex of cur.exits) ex.lb.position.y = ex.base + Math.sin(t * 2 + ex.phase) * .05;
+    for (const s of cur.spots) if (s.sp.visible) { const k = .32 + Math.sin(t * 3 + s.phase) * .09; s.sp.scale.set(k, k, 1); s.sp.material.rotation = t * .4; }
+    for (const a of cur.anims) a(t);
+    const L = cur.light; if (!(S && S.done && curId === 'lobby')) {
+      let f = 1 + Math.sin(t * 7.3) * .05 + Math.sin(t * 13.1) * .04;
+      if (cur.flick === 'tube') f = (Math.sin(t * 1.3) > .93 && Math.random() < .5) ? .15 : 1;
+      else if (Math.random() < .004) f = .35;
+      roomLight.intensity = L.i * f;
+    }
+    if (cur.flames) for (const fl of cur.flames) fl.scale.y = 1 + Math.sin(t * 15 + fl.position.x * 9) * .25;
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- 시작 ---------- */
+  function newState(no, name, qs) {
+    const pick = shuffle(qs.map((_, i) => i)).slice(0, 12).map(i => qs[i]);
+    return {no, name, qs: pick, started: 0, room: 'basement', solved: {}, mistakes: 0, done: false, ms: 0};
+  }
+  async function fetchQuestions() {
+    if (!SHEET_URL) { try { const q = JSON.parse(localStorage.getItem(LOCAL_Q) || 'null'); if (q && !validQuestions(q)) return q; } catch (e) {} return DEFAULT_Q; }
+    try { const r = await call({action: 'qget'}); if (r.ok && r.questions && !validQuestions(r.questions)) return r.questions; } catch (e) {}
+    return DEFAULT_Q;
+  }
+  function applySolvedVisuals() {
+    for (const id of Object.keys(S.solved)) { const o = SPOTOBJ[id]; if (!o) continue; o.sp.visible = false; o.hit.userData.kind = 'done'; o.open && o.open(1); }
+    rooms.lobby.front.chains.visible = solvedCount() < 12;
+    refreshExits();
+  }
+  function begin() {
+    sfx.init();
+    if (!S.started) { S.started = Date.now(); }
+    started = true; save();
+    $('#start').classList.add('hidden');
+    applySolvedVisuals(); updateInv(); updateHud();
+    if (S.done) { setRoom('lobby'); showEnd(); return; }
+    $('#hud').classList.remove('hidden');
+    setRoom(S.room || 'basement');
+    fadeEl.style.opacity = 1; tween(1200, t => fadeEl.style.opacity = 1 - t);
+    if (S.room === 'basement' && !solvedCount()) setTimeout(() => toast('으… 여기가 어디지? 🕯️<br>화면을 밀어 주위를 둘러보고 <b>✨빛나는 물건</b>을 눌러 보세요.', 4200), 900);
+  }
+
+  setRoom('basement'); refreshExits(); loop();
+  S = load();
+  if (S && S.no) {
+    $('#formNew').classList.add('hidden'); $('#formResume').classList.remove('hidden');
+    $('#resumeInfo').innerHTML = S.done ? `<b>${esc(S.no)} ${esc(S.name)}</b> — 이미 탈출했어요! (실수 ${S.mistakes} · ${fmtTime(S.ms)})` : `<b>${esc(S.no)} ${esc(S.name)}</b> — 보물 ${solvedCount()}/12 · 실수 ${S.mistakes} · ${fmtTime(Date.now() - S.started)} 지남<br><span class="small">시간은 처음 시작한 때부터 계속 흘러요.</span>`;
+    $('#bResume').textContent = S.done ? '🏆 결과 보기' : '▶ 이어서 탈출하기';
+  }
+  $('#start').classList.remove('hidden');
+  $('#bResume').onclick = begin;
+  $('#bReset').onclick = () => { if (!confirm('지금 기록을 지우고 처음부터 할까요?')) return; try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+  $('#inNo').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5));
+  $('#bStart').onclick = async () => {
+    const no = $('#inNo').value.trim(), name = $('#inName').value.trim();
+    if (!/^\d{5}$/.test(no)) { $('#startErr').textContent = '학번 5자리를 써 주세요. (예: 30315)'; $('#inNo').focus(); return; }
+    if (!name) { $('#startErr').textContent = '이름을 써 주세요.'; $('#inName').focus(); return; }
+    $('#bStart').disabled = true; $('#bStart').textContent = '문제를 불러오는 중…'; sfx.init();
+    const qs = await fetchQuestions();
+    S = newState(no, name, qs); save(); begin();
+  };
+}
+</script>
+</body>
+</html>
