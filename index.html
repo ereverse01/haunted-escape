@@ -151,10 +151,9 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
     <p class="story">시험문제를 내다 깜빡 잠든 당신. 눈을 떠 보니 <b>낡은 폐가의 지하실</b>이다…<br>
     집 안 곳곳에 숨겨진 <b>보물 5개</b>를 모두 모아야 쇠사슬로 잠긴 <b>현관문</b>이 열린다.<br>
     보물이 든 물건은 <b>퀴즈의 정답</b>을 골라야 열린다. 틀리면 실수가 늘고, 시간은 계속 흐른다!<br>
-    🪙 집 안 곳곳에 <b>금화 25개</b>가 숨어 있다. 금화 3개로 문제의 <b>오답 하나를 지우는 힌트</b>를 쓸 수 있다.</p>
+    🪙 집 안 곳곳에 <b>금화 <span id="coinTotalTxt"></span>개</b>가 숨어 있다. 금화 3개로 문제의 <b>오답 하나를 지우는 힌트</b>를 쓸 수 있다.</p>
     <div id="formNew">
       <div class="row">
-        <label class="f">학번 (5자리)<input class="t" id="inNo" inputmode="numeric" maxlength="5" placeholder="예: 30315" autocomplete="off"></label>
         <label class="f">이름<input class="t" id="inName" maxlength="12" placeholder="이름" autocomplete="off"></label>
       </div>
       <button class="big" id="bStart">🕯️ 지하실에서 눈뜨기</button>
@@ -258,7 +257,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fmtTime = ms => { const s = Math.max(0, Math.round(ms / 1000)); const m = s / 60 | 0; return m + ':' + String(s % 60).padStart(2, '0'); };
-const classOf = no => no && no.length === 5 ? `${no[0]}-${parseInt(no.slice(1, 3), 10)}` : '';
+const classOf = no => /^\d{5}$/.test(no || '') ? `${no[0]}-${parseInt(no.slice(1, 3), 10)}` : '';
 let toastT;
 function toast(msg, ms = 2600) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 async function call(body) {
@@ -853,12 +852,12 @@ function gameInit() {
     exit(R, 'lobby', V(-2.4, 1.5, 3.3), '▼ 로비로 내려가기', 'Lobby');
   }
 
-  /* ---------- 숨은 금화 (방마다 5개, 반짝이 표시 없음) ---------- */
+  /* ---------- 숨은 금화 (방마다 몇 개, 반짝이 표시 없음) ---------- */
   const COIN_SPOTS = {
-    basement: [[-3.8, 1.13, -.3], [3.3, 1.27, 1.05], [2.6, .67, -2.47], [-3.4, .08, -3.4], [-2.4, 1.08, 2.6]],
-    lobby: [[-2.6, 1.57, -2.85], [3.2, .88, 4.6], [-4.55, .53, -2.0], [4.5, .08, -4.5], [1.2, .08, 2.0]],
+    basement: [[-3.8, 1.13, -.3], [3.3, 1.27, 1.05], [-3.4, .08, -3.4], [-2.4, 1.08, 2.6]],
+    lobby: [[3.2, .88, 4.6], [1.2, .08, 2.0]],
     kitchen: [[-2.5, 1.0, -3.0], [3.4, 1.88, 2.9], [.9, .08, 1.0], [-3.0, 2.58, -3.3], [-.1, .98, 2.6]],
-    bathroom: [[2.35, .88, 1.7], [-2.4, .08, -2.2], [-.2, .08, -1.25], [2.3, .08, .6], [-2.4, .08, 2.1]],
+    bathroom: [[2.35, .88, 1.7], [-2.4, .08, -2.2], [-.2, .08, -1.25], [2.3, .08, .6]],
     bedroom: [[-3.65, .82, -1.0], [.9, .08, -3.5], [3.5, 2.6, 1.0], [-1.6, 1.13, -3.85], [3.6, .08, 3.6]],
   };
   const COIN_TOTAL = Object.values(COIN_SPOTS).reduce((n, l) => n + l.length, 0), HINT_COST = 3;
@@ -871,6 +870,7 @@ function gameInit() {
     const hit = new THREE.Mesh(new THREE.BoxGeometry(.34, .34, .34), MAT.hit); hit.position.set(x, y, z); hit.userData = {kind: 'coin', id}; R.g.add(hit);
     R.hits.push(hit); (R.coins ||= []).push(m); COINOBJ[id] = {m, hit, phase: i * 1.3};
   });
+  $('#coinTotalTxt').textContent = COIN_TOTAL;
   const coinCount = () => S ? Object.keys(S.coins || {}).length : 0;
   const coinLeft = () => coinCount() - (S?.spent || 0);
   function grabCoin(id, e) {
@@ -925,7 +925,7 @@ function gameInit() {
   function openSpot(id) {
     if (S.solved[id]) return;
     const i = SPOTS.findIndex(s => s.id === id), sp = SPOTS[i], q = S.qs[i];
-    Q = {id, i, q, choices: shuffle(q.c), wrong: new Set(), gone: new Set(), done: false};
+    Q = {id, i, q, choices: shuffle(q.c), wrong: new Set(), gone: new Set(), done: false, t0: Date.now()};
     $('#qWhere').textContent = `${ROOM_INFO[sp.room][0]} · ${sp.obj}`;
     $('#toast').classList.remove('show');
     drawQuiz(); $('#quiz').classList.remove('hidden'); sfx.creak();
@@ -949,7 +949,7 @@ function gameInit() {
     drawQuiz();
   };
   $('#qChoices').addEventListener('click', e => {
-    const b = e.target.closest('.choice'); if (!b || !Q || Q.done) return;
+    const b = e.target.closest('.choice'); if (!b || !Q || Q.done || Date.now() - Q.t0 < 600) return;
     const c = b.dataset.c;
     if (c === Q.q.a) {
       Q.done = true; sfx.right(); drawQuiz();
@@ -1026,13 +1026,13 @@ function gameInit() {
   function drawResult() {
     const r = S.result; if (!r) return;
     $('#eRank').textContent = r.rank ? r.rank + '등' : '-';
-    $('#eRankSub').textContent = `${classOf(S.no).replace('-', '학년 ')}반 ${r.total}명 중`;
+    $('#eRankSub').textContent = (classOf(S.no) ? `${classOf(S.no).replace('-', '학년 ')}반 ` : '') + `${r.total}명 중`;
     $('#eNote').innerHTML = r.improved ? (SHEET_URL ? '✅ 최고 기록으로 저장했어요!' : '✅ 이 기기에 저장했어요 (연습 모드).')
       : `저장된 최고 기록(실수 ${r.best?.mistakes ?? '-'} · ${r.best ? fmtTime(r.best.ms) : '-'})이 더 좋아서 순위는 그 기록으로 매겨져요.`;
   }
   function showEnd() {
     $('#hud').classList.add('hidden');
-    $('#eWho').textContent = `${S.no} ${S.name}`;
+    $('#eWho').textContent = S.no === S.name ? S.name : `${S.no} ${S.name}`;
     $('#eTime').textContent = fmtTime(S.ms); $('#eMiss').textContent = S.mistakes + '번';
     $('#eCoins').textContent = `${coinCount()}/${COIN_TOTAL}`; $('#eCoinsSub').textContent = S.hints ? `찾은 금화 · 힌트 ${S.hints}번` : '찾은 금화';
     $('#eReview').innerHTML = '<b style="display:block;margin-bottom:4px;column-span:all">오늘의 정답</b>' + [...new Map(S.qs.map(q => [q.a, q])).values()].map(q => `<div><b>${esc(q.a)}</b> ${esc(q.k || '')}</div>`).join('');
@@ -1059,7 +1059,7 @@ function gameInit() {
   $('#bSound').textContent = sfx.on ? '🔊' : '🔇';
   $('#bSound').onclick = () => { sfx.init(); $('#bSound').textContent = sfx.toggle() ? '🔊' : '🔇'; };
   $('#bMap').onclick = () => {
-    $('#mGrid').innerHTML = ROOM_ORDER.map(id => { const sp = SPOTS.filter(s => s.room === id), n = sp.filter(s => S.solved[s.id]).length, c = COIN_SPOTS[id].filter((_, i) => S.coins?.[id + i]).length; return `<div class="mroom ${id === curId ? 'here' : ''} ${n === sp.length ? 'done' : ''}"><b>${ROOM_INFO[id][0]}</b>${id === curId ? '📍 지금 여기<br>' : ''}💎 ${n}/${sp.length} · 🪙 ${c}/5</div>`; }).join('');
+    $('#mGrid').innerHTML = ROOM_ORDER.map(id => { const sp = SPOTS.filter(s => s.room === id), n = sp.filter(s => S.solved[s.id]).length, c = COIN_SPOTS[id].filter((_, i) => S.coins?.[id + i]).length; return `<div class="mroom ${id === curId ? 'here' : ''} ${n === sp.length ? 'done' : ''}"><b>${ROOM_INFO[id][0]}</b>${id === curId ? '📍 지금 여기<br>' : ''}💎 ${n}/${sp.length} · 🪙 ${c}/${COIN_SPOTS[id].length}</div>`; }).join('');
     $('#map').classList.remove('hidden');
   };
   $('#mClose').onclick = () => $('#map').classList.add('hidden');
@@ -1151,17 +1151,15 @@ function gameInit() {
   S = load();
   if (S && S.no) {
     $('#formNew').classList.add('hidden'); $('#formResume').classList.remove('hidden');
-    $('#resumeInfo').innerHTML = S.done ? `<b>${esc(S.no)} ${esc(S.name)}</b> — 이미 탈출했어요! (실수 ${S.mistakes} · ${fmtTime(S.ms)})` : `<b>${esc(S.no)} ${esc(S.name)}</b> — 보물 ${solvedCount()}/${TREASURE} · 실수 ${S.mistakes} · ${fmtTime(Date.now() - S.started)} 지남<br><span class="small">시간은 처음 시작한 때부터 계속 흘러요.</span>`;
+    $('#resumeInfo').innerHTML = S.done ? `<b>${esc(S.no === S.name ? S.name : S.no + ' ' + S.name)}</b> — 이미 탈출했어요! (실수 ${S.mistakes} · ${fmtTime(S.ms)})` : `<b>${esc(S.no === S.name ? S.name : S.no + ' ' + S.name)}</b> — 보물 ${solvedCount()}/${TREASURE} · 실수 ${S.mistakes} · ${fmtTime(Date.now() - S.started)} 지남<br><span class="small">시간은 처음 시작한 때부터 계속 흘러요.</span>`;
     $('#bResume').textContent = S.done ? '🏆 결과 보기' : '▶ 이어서 탈출하기';
   }
   $('#start').classList.remove('hidden');
   $('#bResume').onclick = begin;
   $('#bTeacher').onclick = () => { location.hash = '#teacher'; };
   $('#bReset').onclick = () => { if (!confirm('지금 기록을 지우고 처음부터 할까요?')) return; try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
-  $('#inNo').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5));
   $('#bStart').onclick = async () => {
-    const no = $('#inNo').value.trim(), name = $('#inName').value.trim();
-    if (!/^\d{5}$/.test(no)) { $('#startErr').textContent = '학번 5자리를 써 주세요. (예: 30315)'; $('#inNo').focus(); return; }
+    const name = $('#inName').value.trim(), no = name;
     if (!name) { $('#startErr').textContent = '이름을 써 주세요.'; $('#inName').focus(); return; }
     $('#bStart').disabled = true; $('#bStart').textContent = '문제를 불러오는 중…'; sfx.init();
     const qs = await fetchQuestions();
