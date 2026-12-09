@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>폐가 탈출</title>
+<title>면목맨션 탈출</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
@@ -146,8 +146,8 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
 
 <div id="start" class="screen hidden">
   <div class="card">
-    <h1 class="title">HAUNTED HOUSE</h1>
-    <div class="ko-title">폐가 탈출 · 단어의 저택</div>
+    <h1 class="title">MYEONMOK MANSION</h1>
+    <div class="ko-title">면목맨션 탈출 · 면목고 퀴즈</div>
     <p class="story">공부를 하다 깜빡 잠든 당신. 눈을 떠 보니 <b>낡은 폐가의 지하실</b>이다…<br>
     집 안 곳곳에 숨겨진 <b>보물 5개</b>를 모두 모아야 쇠사슬로 잠긴 <b>현관문</b>이 열린다.<br>
     보물이 든 물건은 <b>퀴즈의 정답</b>을 골라야 열린다. 틀리면 실수가 늘고, 시간은 계속 흐른다!<br>
@@ -351,7 +351,7 @@ function teacherInit() {
   const back = () => { try { sessionStorage.removeItem('he-tpw'); } catch (e) {} location.hash = ''; };
 
   function login() {
-    card.innerHTML = `<h2 class="serif" style="margin:0 0 6px">🏚️ 폐가 탈출 · 교사 모드</h2>
+    card.innerHTML = `<h2 class="serif" style="margin:0 0 6px">🏚️ 면목맨션 탈출 · 교사 모드</h2>
       <p class="small">${SHEET_URL ? '교사 암호를 입력하세요.' : '연습 모드: 이 기기에서 한 기록만 보여요. (암호 없이 들어가기)'}</p>
       <form id="tl" class="row" style="margin-top:10px"><input class="t" id="tpw" type="password" placeholder="교사 암호" style="flex:3"><button class="big" style="margin:0;flex:1">들어가기</button></form>
       <div class="err" id="terr"></div>
@@ -389,7 +389,7 @@ function teacherInit() {
     const all = T.cls === '전체';
     const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
     const qs = T.qs || DEFAULT_Q;
-    card.innerHTML = `<div class="qhead"><h2 class="serif" style="margin:0">🏚️ 폐가 탈출 · 반별 순위</h2><div class="btnrow" style="margin:0"><button class="ghost" id="tRef">🔄 새로고침</button><button class="ghost" data-back>← 게임으로</button></div></div>
+    card.innerHTML = `<div class="qhead"><h2 class="serif" style="margin:0">🏚️ 면목맨션 탈출 · 반별 순위</h2><div class="btnrow" style="margin:0"><button class="ghost" id="tRef">🔄 새로고침</button><button class="ghost" data-back>← 게임으로</button></div></div>
       <p class="small">학번 앞 3자리로 반을 나눠요 (예: 30315 → 3학년 3반). 실수가 적은 순, 같으면 시간이 빠른 순. 학생마다 <b>가장 좋은 기록</b>만 남고 도전 횟수가 쌓여요.${SHEET_URL ? '' : ' <b>(연습 모드: 이 기기 기록만)</b>'}</p>
       <div class="tabs">${classes.map(c => `<button class="tab ${c === T.cls ? 'on' : ''}" data-cls="${c}">${c.replace('-', '학년 ')}반 <span class="cnt">${cnt(c)}</span></button>`).join('')}<button class="tab ${all ? 'on' : ''}" data-cls="전체">전체 <span class="cnt">${T.rows.length}</span></button><button class="tab" id="tClsEdit" title="반 목록 설정">⚙️ 반 설정</button></div>
       <form id="tClsForm" class="row ${T.editCls ? '' : 'hidden'}" style="margin:-4px 0 12px;align-items:center"><input class="t" id="tClsIn" value="${esc(mine.join(', '))}" placeholder="수업하는 반: 예) 3-1, 3-2, 3-5" style="flex:4;font-size:15px;padding:9px"><button class="ghost" style="flex:1">저장</button></form>
