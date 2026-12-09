@@ -148,9 +148,9 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
   <div class="card">
     <h1 class="title">HAUNTED HOUSE</h1>
     <div class="ko-title">폐가 탈출 · 단어의 저택</div>
-    <p class="story">단어 공부를 하다 깜빡 잠든 당신. 눈을 떠 보니 <b>낡은 폐가의 지하실</b>이다…<br>
+    <p class="story">공부를 하다 깜빡 잠든 당신. 눈을 떠 보니 <b>낡은 폐가의 지하실</b>이다…<br>
     집 안 곳곳에 숨겨진 <b>보물 5개</b>를 모두 모아야 쇠사슬로 잠긴 <b>현관문</b>이 열린다.<br>
-    보물이 든 물건은 <b>빈칸에 알맞은 영어 단어</b>를 골라야 열린다. 틀리면 실수가 늘고, 시간은 계속 흐른다!<br>
+    보물이 든 물건은 <b>퀴즈의 정답</b>을 골라야 열린다. 틀리면 실수가 늘고, 시간은 계속 흐른다!<br>
     🪙 집 안 곳곳에 <b>금화 25개</b>가 숨어 있다. 금화 3개로 문제의 <b>오답 하나를 지우는 힌트</b>를 쓸 수 있다.</p>
     <div id="formNew">
       <div class="row">
@@ -173,7 +173,7 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
 <div id="quiz" class="modal hidden">
   <div class="card">
     <div class="qhead"><span class="where" id="qWhere"></span><button class="x" id="qClose">✕ 나중에</button></div>
-    <p class="qtip">빈칸에 알맞은 단어를 고르면 열려요.</p>
+    <p class="qtip">알맞은 답을 고르면 열려요.</p>
     <p class="sent" id="qSent"></p>
     <div class="choices" id="qChoices"></div>
     <div class="hintbar"><span class="small" id="qCoins"></span><button class="hintbtn" id="qHint">💡 힌트: 오답 하나 지우기 (🪙3)</button></div>
@@ -234,18 +234,11 @@ const LOCAL_REC = 'haunted-escape-local-records';
 const LOCAL_Q = 'haunted-escape-local-q';
 
 const DEFAULT_Q = [
- {s:"Many problems can ___ when food is left out for too long.", a:"arise", c:["arise","seal","lay","conclude"], k:"생겨나다, 발생하다"},
- {s:"People once thought that living things could come from non-living ___.", a:"matter", c:["matter","principle","lack","seal"], k:"물질"},
- {s:"A small white ___ was crawling on the rotten meat.", a:"maggot", c:["maggot","principle","matter","cloth"], k:"구더기"},
- {s:"Meat will quickly ___ if you leave it in a warm place.", a:"rot", c:["rot","conclude","seal","arise"], k:"썩다"},
- {s:"He used wax to ___ the jar so that no air could get in.", a:"seal", c:["seal","rot","lack","arise"], k:"밀봉하다"},
- {s:"Close the lid ___ so that flies cannot get inside.", a:"tightly", c:["tightly","cloth","maggot","lack"], k:"단단히, 꽉"},
- {s:"Plants that ___ water and sunlight cannot grow well.", a:"lack", c:["lack","seal","lay","rot"], k:"~이 없다, 부족하다"},
- {s:"The jar was covered with a ___ net that even tiny flies could not pass through.", a:"fine", c:["fine","tightly","arise","conclude"], k:"촘촘한, 고운"},
- {s:"She covered the bread with a clean piece of ___.", a:"cloth", c:["cloth","principle","tightly","arise"], k:"천"},
- {s:"Female flies ___ their eggs on rotting meat.", a:"lay", c:["lay","seal","conclude","lack"], k:"(알을) 낳다"},
- {s:"From the results, the scientist was able to ___ that maggots come from flies' eggs.", a:"conclude", c:["conclude","rot","lay","seal"], k:"결론짓다"},
- {s:"The basic ___ of a fair experiment is to change only one thing at a time.", a:"principle", c:["principle","cloth","maggot","lack"], k:"원리"},
+ {s:"이레가 사는 사이버 세상의 이름은?", a:"이레버스", c:["유니버스","유니버시티","메타버스","이레버스"]},
+ {s:"면목고등학교에서 가장 가까운 지하철역은?", a:"사가정역", c:["상봉역","면목역","사가정역","용마산역"]},
+ {s:"다음 중 2026학년도 면목고등학교 1학년 담임교사가 아닌 사람은?", a:"박정희", c:["장지숙","박정희","박수현","채수민"]},
+ {s:"우리 학교 도서관 이름은?", a:"꿈담도서관", c:["꿈도서관","꿈꾸는도서관","꿈담도서관","꿀담도서관"]},
+ {s:"12월 4일 급식 식단에 포함되지 않은 것은?", a:"애호박새송이볶음", c:["계란버터간장밥","애호박새송이볶음","누네띠네","근대된장국"]},
 ];
 
 const SPOTS = [
@@ -277,7 +270,7 @@ function validQuestions(arr) {
   if (!Array.isArray(arr) || arr.length < TREASURE) return '문제가 ' + TREASURE + '개 이상이어야 해요 (지금 ' + (Array.isArray(arr) ? arr.length : 0) + '개).';
   for (let i = 0; i < arr.length; i++) {
     const q = arr[i];
-    if (!q || typeof q.s !== 'string' || !q.s.includes('___')) return (i + 1) + '번: 예문(s)에 빈칸 ___ 이 없어요.';
+    if (!q || typeof q.s !== 'string' || !q.s.trim()) return (i + 1) + '번: 문제(s)가 없어요.';
     if (typeof q.a !== 'string' || !q.a.trim()) return (i + 1) + '번: 정답(a)이 없어요.';
     if (!Array.isArray(q.c) || q.c.length < 2 || !q.c.includes(q.a)) return (i + 1) + '번: 보기(c)에 정답이 들어 있어야 해요.';
   }
@@ -939,7 +932,7 @@ function gameInit() {
   }
   function drawQuiz() {
     const parts = esc(Q.q.s).split('___');
-    $('#qSent').innerHTML = parts[0] + `<span class="blank ${Q.done ? 'ok' : ''}">${Q.done ? esc(Q.q.a) : '&nbsp;'}</span>` + (parts.slice(1).join('___'));
+    $('#qSent').innerHTML = parts.length < 2 ? parts[0] : parts[0] + `<span class="blank ${Q.done ? 'ok' : ''}">${Q.done ? esc(Q.q.a) : '&nbsp;'}</span>` + (parts.slice(1).join('___'));
     $('#qChoices').innerHTML = Q.choices.map(c => `<button class="choice ${Q.wrong.has(c) ? 'no' : ''} ${Q.gone.has(c) ? 'gone' : ''} ${Q.done && c === Q.q.a ? 'yes' : ''}" data-c="${esc(c)}" ${Q.wrong.has(c) || Q.gone.has(c) || Q.done ? 'disabled' : ''}>${esc(c)}</button>`).join('');
     const left = Q.choices.filter(c => c !== Q.q.a && !Q.wrong.has(c) && !Q.gone.has(c)).length;
     $('#qCoins').textContent = `가진 금화 🪙 ${coinLeft()}개`;
@@ -960,7 +953,7 @@ function gameInit() {
     const c = b.dataset.c;
     if (c === Q.q.a) {
       Q.done = true; sfx.right(); drawQuiz();
-      $('#qMean').innerHTML = `<b>${esc(Q.q.a)}</b> = ${esc(Q.q.k || '')}`;
+      $('#qMean').innerHTML = (Q.q.k ? `<b>${esc(Q.q.a)}</b> = ${esc(Q.q.k)}` : `정답: <b>${esc(Q.q.a)}</b>`);
       const id = Q.id;
       S.solved[id] = true; save(); updateHud();
       setTimeout(() => { $('#quiz').classList.add('hidden'); $('#qMean').innerHTML = ''; Q = null; revealItem(id); }, 1300);
@@ -1042,7 +1035,7 @@ function gameInit() {
     $('#eWho').textContent = `${S.no} ${S.name}`;
     $('#eTime').textContent = fmtTime(S.ms); $('#eMiss').textContent = S.mistakes + '번';
     $('#eCoins').textContent = `${coinCount()}/${COIN_TOTAL}`; $('#eCoinsSub').textContent = S.hints ? `찾은 금화 · 힌트 ${S.hints}번` : '찾은 금화';
-    $('#eReview').innerHTML = '<b style="display:block;margin-bottom:4px;column-span:all">오늘의 단어</b>' + [...new Map(S.qs.map(q => [q.a, q])).values()].map(q => `<div><b>${esc(q.a)}</b> ${esc(q.k || '')}</div>`).join('');
+    $('#eReview').innerHTML = '<b style="display:block;margin-bottom:4px;column-span:all">오늘의 정답</b>' + [...new Map(S.qs.map(q => [q.a, q])).values()].map(q => `<div><b>${esc(q.a)}</b> ${esc(q.k || '')}</div>`).join('');
     $('#end').classList.remove('hidden');
     if (S.result) drawResult(); else submitRecord();
   }
