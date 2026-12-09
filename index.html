@@ -154,7 +154,6 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
     🪙 집 안 곳곳에 <b>금화 25개</b>가 숨어 있다. 금화 3개로 문제의 <b>오답 하나를 지우는 힌트</b>를 쓸 수 있다.</p>
     <div id="formNew">
       <div class="row">
-        <label class="f">학번 (5자리)<input class="t" id="inNo" inputmode="numeric" maxlength="5" placeholder="예: 30315" autocomplete="off"></label>
         <label class="f">이름<input class="t" id="inName" maxlength="12" placeholder="이름" autocomplete="off"></label>
       </div>
       <button class="big" id="bStart">🕯️ 지하실에서 눈뜨기</button>
@@ -258,7 +257,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fmtTime = ms => { const s = Math.max(0, Math.round(ms / 1000)); const m = s / 60 | 0; return m + ':' + String(s % 60).padStart(2, '0'); };
-const classOf = no => no && no.length === 5 ? `${no[0]}-${parseInt(no.slice(1, 3), 10)}` : '';
+const classOf = no => /^\d{5}$/.test(no || '') ? `${no[0]}-${parseInt(no.slice(1, 3), 10)}` : '';
 let toastT;
 function toast(msg, ms = 2600) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 async function call(body) {
@@ -1026,13 +1025,13 @@ function gameInit() {
   function drawResult() {
     const r = S.result; if (!r) return;
     $('#eRank').textContent = r.rank ? r.rank + '등' : '-';
-    $('#eRankSub').textContent = `${classOf(S.no).replace('-', '학년 ')}반 ${r.total}명 중`;
+    $('#eRankSub').textContent = (classOf(S.no) ? `${classOf(S.no).replace('-', '학년 ')}반 ` : '') + `${r.total}명 중`;
     $('#eNote').innerHTML = r.improved ? (SHEET_URL ? '✅ 최고 기록으로 저장했어요!' : '✅ 이 기기에 저장했어요 (연습 모드).')
       : `저장된 최고 기록(실수 ${r.best?.mistakes ?? '-'} · ${r.best ? fmtTime(r.best.ms) : '-'})이 더 좋아서 순위는 그 기록으로 매겨져요.`;
   }
   function showEnd() {
     $('#hud').classList.add('hidden');
-    $('#eWho').textContent = `${S.no} ${S.name}`;
+    $('#eWho').textContent = S.no === S.name ? S.name : `${S.no} ${S.name}`;
     $('#eTime').textContent = fmtTime(S.ms); $('#eMiss').textContent = S.mistakes + '번';
     $('#eCoins').textContent = `${coinCount()}/${COIN_TOTAL}`; $('#eCoinsSub').textContent = S.hints ? `찾은 금화 · 힌트 ${S.hints}번` : '찾은 금화';
     $('#eReview').innerHTML = '<b style="display:block;margin-bottom:4px;column-span:all">오늘의 정답</b>' + [...new Map(S.qs.map(q => [q.a, q])).values()].map(q => `<div><b>${esc(q.a)}</b> ${esc(q.k || '')}</div>`).join('');
@@ -1151,17 +1150,15 @@ function gameInit() {
   S = load();
   if (S && S.no) {
     $('#formNew').classList.add('hidden'); $('#formResume').classList.remove('hidden');
-    $('#resumeInfo').innerHTML = S.done ? `<b>${esc(S.no)} ${esc(S.name)}</b> — 이미 탈출했어요! (실수 ${S.mistakes} · ${fmtTime(S.ms)})` : `<b>${esc(S.no)} ${esc(S.name)}</b> — 보물 ${solvedCount()}/${TREASURE} · 실수 ${S.mistakes} · ${fmtTime(Date.now() - S.started)} 지남<br><span class="small">시간은 처음 시작한 때부터 계속 흘러요.</span>`;
+    $('#resumeInfo').innerHTML = S.done ? `<b>${esc(S.no === S.name ? S.name : S.no + ' ' + S.name)}</b> — 이미 탈출했어요! (실수 ${S.mistakes} · ${fmtTime(S.ms)})` : `<b>${esc(S.no === S.name ? S.name : S.no + ' ' + S.name)}</b> — 보물 ${solvedCount()}/${TREASURE} · 실수 ${S.mistakes} · ${fmtTime(Date.now() - S.started)} 지남<br><span class="small">시간은 처음 시작한 때부터 계속 흘러요.</span>`;
     $('#bResume').textContent = S.done ? '🏆 결과 보기' : '▶ 이어서 탈출하기';
   }
   $('#start').classList.remove('hidden');
   $('#bResume').onclick = begin;
   $('#bTeacher').onclick = () => { location.hash = '#teacher'; };
   $('#bReset').onclick = () => { if (!confirm('지금 기록을 지우고 처음부터 할까요?')) return; try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
-  $('#inNo').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5));
   $('#bStart').onclick = async () => {
-    const no = $('#inNo').value.trim(), name = $('#inName').value.trim();
-    if (!/^\d{5}$/.test(no)) { $('#startErr').textContent = '학번 5자리를 써 주세요. (예: 30315)'; $('#inNo').focus(); return; }
+    const name = $('#inName').value.trim(), no = name;
     if (!name) { $('#startErr').textContent = '이름을 써 주세요.'; $('#inName').focus(); return; }
     $('#bStart').disabled = true; $('#bStart').textContent = '문제를 불러오는 중…'; sfx.init();
     const qs = await fetchQuestions();
