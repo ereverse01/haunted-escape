@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>폐가 탈출</title>
+<title>면목맨션 탈출</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
@@ -134,7 +134,7 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
     <div class="stats">
       <div class="chip">⏱ <span id="tTime">0:00</span></div>
       <div class="chip">❌ <span id="tMiss">0</span></div>
-      <div class="chip">💎 <span id="tItems">0</span>/12</div>
+      <div class="chip">💎 <span id="tItems">0</span>/5</div>
       <div class="chip" title="금화 (힌트에 쓸 수 있어요)">🪙 <span id="tCoins">0</span></div>
       <button class="chip btn" id="bMap" aria-label="지도">🗺️</button>
       <button class="chip btn" id="bSound" aria-label="소리">🔊</button>
@@ -146,12 +146,12 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
 
 <div id="start" class="screen hidden">
   <div class="card">
-    <h1 class="title">HAUNTED HOUSE</h1>
-    <div class="ko-title">폐가 탈출 · 단어의 저택</div>
-    <p class="story">단어 공부를 하다 깜빡 잠든 당신. 눈을 떠 보니 <b>낡은 폐가의 지하실</b>이다…<br>
-    집 안 곳곳에 숨겨진 <b>보물 12개</b>를 모두 모아야 쇠사슬로 잠긴 <b>현관문</b>이 열린다.<br>
-    보물이 든 물건은 <b>빈칸에 알맞은 영어 단어</b>를 골라야 열린다. 틀리면 실수가 늘고, 시간은 계속 흐른다!<br>
-    🪙 집 안 곳곳에 <b>금화 30개</b>가 숨어 있다. 금화 3개로 문제의 <b>오답 하나를 지우는 힌트</b>를 쓸 수 있다.</p>
+    <h1 class="title">MYEONMOK MANSION</h1>
+    <div class="ko-title">면목맨션 탈출 · 면목고 퀴즈</div>
+    <p class="story">공부를 하다 깜빡 잠든 당신. 눈을 떠 보니 <b>낡은 폐가의 지하실</b>이다…<br>
+    집 안 곳곳에 숨겨진 <b>보물 5개</b>를 모두 모아야 쇠사슬로 잠긴 <b>현관문</b>이 열린다.<br>
+    보물이 든 물건은 <b>퀴즈의 정답</b>을 골라야 열린다. 틀리면 실수가 늘고, 시간은 계속 흐른다!<br>
+    🪙 집 안 곳곳에 <b>금화 25개</b>가 숨어 있다. 금화 3개로 문제의 <b>오답 하나를 지우는 힌트</b>를 쓸 수 있다.</p>
     <div id="formNew">
       <div class="row">
         <label class="f">학번 (5자리)<input class="t" id="inNo" inputmode="numeric" maxlength="5" placeholder="예: 30315" autocomplete="off"></label>
@@ -173,7 +173,7 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
 <div id="quiz" class="modal hidden">
   <div class="card">
     <div class="qhead"><span class="where" id="qWhere"></span><button class="x" id="qClose">✕ 나중에</button></div>
-    <p class="qtip">빈칸에 알맞은 단어를 고르면 열려요.</p>
+    <p class="qtip">알맞은 답을 고르면 열려요.</p>
     <p class="sent" id="qSent"></p>
     <div class="choices" id="qChoices"></div>
     <div class="hintbar"><span class="small" id="qCoins"></span><button class="hintbtn" id="qHint">💡 힌트: 오답 하나 지우기 (🪙3)</button></div>
@@ -194,7 +194,7 @@ textarea.t{font-size:14px;font-family:ui-monospace,Consolas,monospace;min-height
   <div class="card">
     <div class="qhead"><b class="serif" style="font-size:20px">🗺️ 저택 지도</b><button class="x" id="mClose">닫기</button></div>
     <div class="mapgrid" id="mGrid"></div>
-    <p class="small">다락방 ↕ 2층 방 ↕ 로비 ↕ 지하실 · 로비 ↔ 주방 · 화장실<br>보물 12개를 다 모으면 <b>로비의 현관문</b>으로 나가요.</p>
+    <p class="small">2층 방 ↕ 로비 ↕ 지하실 · 로비 ↔ 주방 · 화장실<br>보물 5개를 다 모으면 <b>로비의 현관문</b>으로 나가요.</p>
   </div>
 </div>
 
@@ -234,36 +234,23 @@ const LOCAL_REC = 'haunted-escape-local-records';
 const LOCAL_Q = 'haunted-escape-local-q';
 
 const DEFAULT_Q = [
- {s:"Many problems can ___ when food is left out for too long.", a:"arise", c:["arise","seal","lay","conclude"], k:"생겨나다, 발생하다"},
- {s:"People once thought that living things could come from non-living ___.", a:"matter", c:["matter","principle","lack","seal"], k:"물질"},
- {s:"A small white ___ was crawling on the rotten meat.", a:"maggot", c:["maggot","principle","matter","cloth"], k:"구더기"},
- {s:"Meat will quickly ___ if you leave it in a warm place.", a:"rot", c:["rot","conclude","seal","arise"], k:"썩다"},
- {s:"He used wax to ___ the jar so that no air could get in.", a:"seal", c:["seal","rot","lack","arise"], k:"밀봉하다"},
- {s:"Close the lid ___ so that flies cannot get inside.", a:"tightly", c:["tightly","cloth","maggot","lack"], k:"단단히, 꽉"},
- {s:"Plants that ___ water and sunlight cannot grow well.", a:"lack", c:["lack","seal","lay","rot"], k:"~이 없다, 부족하다"},
- {s:"The jar was covered with a ___ net that even tiny flies could not pass through.", a:"fine", c:["fine","tightly","arise","conclude"], k:"촘촘한, 고운"},
- {s:"She covered the bread with a clean piece of ___.", a:"cloth", c:["cloth","principle","tightly","arise"], k:"천"},
- {s:"Female flies ___ their eggs on rotting meat.", a:"lay", c:["lay","seal","conclude","lack"], k:"(알을) 낳다"},
- {s:"From the results, the scientist was able to ___ that maggots come from flies' eggs.", a:"conclude", c:["conclude","rot","lay","seal"], k:"결론짓다"},
- {s:"The basic ___ of a fair experiment is to change only one thing at a time.", a:"principle", c:["principle","cloth","maggot","lack"], k:"원리"},
+ {s:"이레가 사는 사이버 세상의 이름은?", a:"이레버스", c:["유니버스","유니버시티","메타버스","이레버스"]},
+ {s:"면목고등학교에서 가장 가까운 지하철역은?", a:"사가정역", c:["상봉역","면목역","사가정역","용마산역"]},
+ {s:"다음 중 2026학년도 면목고등학교 1학년 담임교사가 아닌 사람은?", a:"박정희", c:["장지숙","박정희","박수현","채수민"]},
+ {s:"우리 학교 도서관 이름은?", a:"꿈담도서관", c:["꿈도서관","꿈꾸는도서관","꿈담도서관","꿀담도서관"]},
+ {s:"12월 4일 급식 식단에 포함되지 않은 것은?", a:"애호박새송이볶음", c:["계란버터간장밥","애호박새송이볶음","누네띠네","근대된장국"]},
 ];
 
 const SPOTS = [
  {id:'trunk',    room:'basement', obj:'낡은 트렁크',     item:'💍', iname:'루비 반지'},
- {id:'barrel',   room:'basement', obj:'오래된 술통',     item:'🪙', iname:'옛날 금화'},
  {id:'clock',    room:'lobby',    obj:'멈춘 괘종시계',   item:'⌚', iname:'금 회중시계'},
  {id:'portrait', room:'lobby',    obj:'으스스한 초상화', item:'📿', iname:'진주 목걸이'},
  {id:'jar',      room:'kitchen',  obj:'밀봉된 유리병',   item:'💎', iname:'다이아몬드'},
- {id:'cupboard', room:'kitchen',  obj:'먼지 낀 찬장',    item:'🕯️', iname:'은 촛대'},
- {id:'mirror',   room:'bathroom', obj:'금 간 거울',      item:'🔮', iname:'수정 구슬'},
- {id:'tub',      room:'bathroom', obj:'녹슨 욕조',       item:'🏺', iname:'도자기 꽃병'},
  {id:'wardrobe', room:'bedroom',  obj:'삐걱이는 옷장',   item:'👑', iname:'왕관'},
- {id:'musicbox', room:'bedroom',  obj:'책상 위 오르골',  item:'📜', iname:'보물 지도'},
- {id:'chair',    room:'attic',    obj:'혼자 흔들리는 의자', item:'🔭', iname:'골동 망원경'},
- {id:'chest',    room:'attic',    obj:'먼지 쌓인 상자',  item:'🗝️', iname:'황금 열쇠'},
 ];
-const ROOM_INFO = {basement:['지하실','Basement'],lobby:['로비','Lobby'],kitchen:['주방','Kitchen'],bathroom:['화장실','Bathroom'],bedroom:['2층 방','Bedroom'],attic:['다락방','Attic']};
-const ROOM_ORDER = ['attic','bedroom','bathroom','lobby','kitchen','basement'];
+const TREASURE = SPOTS.length;
+const ROOM_INFO = {basement:['지하실','Basement'],lobby:['로비','Lobby'],kitchen:['주방','Kitchen'],bathroom:['화장실','Bathroom'],bedroom:['2층 방','Bedroom']};
+const ROOM_ORDER = ['bedroom','bathroom','lobby','kitchen','basement'];
 const WHISPERS = ['끼이익… 어디선가 문이 삐걱거린다.','촛불이 크게 흔들린다…','등 뒤에서 누군가 킥킥 웃는다…','차가운 바람이 목덜미를 스친다…','위층에서 쿵 하는 소리가 났다…'];
 
 /* ================= 공통 도구 ================= */
@@ -280,10 +267,10 @@ async function call(body) {
   finally { clearTimeout(tm); }
 }
 function validQuestions(arr) {
-  if (!Array.isArray(arr) || arr.length < 12) return '문제가 12개 이상이어야 해요 (지금 ' + (Array.isArray(arr) ? arr.length : 0) + '개).';
+  if (!Array.isArray(arr) || arr.length < TREASURE) return '문제가 ' + TREASURE + '개 이상이어야 해요 (지금 ' + (Array.isArray(arr) ? arr.length : 0) + '개).';
   for (let i = 0; i < arr.length; i++) {
     const q = arr[i];
-    if (!q || typeof q.s !== 'string' || !q.s.includes('___')) return (i + 1) + '번: 예문(s)에 빈칸 ___ 이 없어요.';
+    if (!q || typeof q.s !== 'string' || !q.s.trim()) return (i + 1) + '번: 문제(s)가 없어요.';
     if (typeof q.a !== 'string' || !q.a.trim()) return (i + 1) + '번: 정답(a)이 없어요.';
     if (!Array.isArray(q.c) || q.c.length < 2 || !q.c.includes(q.a)) return (i + 1) + '번: 보기(c)에 정답이 들어 있어야 해요.';
   }
@@ -364,7 +351,7 @@ function teacherInit() {
   const back = () => { try { sessionStorage.removeItem('he-tpw'); } catch (e) {} location.hash = ''; };
 
   function login() {
-    card.innerHTML = `<h2 class="serif" style="margin:0 0 6px">🏚️ 폐가 탈출 · 교사 모드</h2>
+    card.innerHTML = `<h2 class="serif" style="margin:0 0 6px">🏚️ 면목맨션 탈출 · 교사 모드</h2>
       <p class="small">${SHEET_URL ? '교사 암호를 입력하세요.' : '연습 모드: 이 기기에서 한 기록만 보여요. (암호 없이 들어가기)'}</p>
       <form id="tl" class="row" style="margin-top:10px"><input class="t" id="tpw" type="password" placeholder="교사 암호" style="flex:3"><button class="big" style="margin:0;flex:1">들어가기</button></form>
       <div class="err" id="terr"></div>
@@ -402,7 +389,7 @@ function teacherInit() {
     const all = T.cls === '전체';
     const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
     const qs = T.qs || DEFAULT_Q;
-    card.innerHTML = `<div class="qhead"><h2 class="serif" style="margin:0">🏚️ 폐가 탈출 · 반별 순위</h2><div class="btnrow" style="margin:0"><button class="ghost" id="tRef">🔄 새로고침</button><button class="ghost" data-back>← 게임으로</button></div></div>
+    card.innerHTML = `<div class="qhead"><h2 class="serif" style="margin:0">🏚️ 면목맨션 탈출 · 반별 순위</h2><div class="btnrow" style="margin:0"><button class="ghost" id="tRef">🔄 새로고침</button><button class="ghost" data-back>← 게임으로</button></div></div>
       <p class="small">학번 앞 3자리로 반을 나눠요 (예: 30315 → 3학년 3반). 실수가 적은 순, 같으면 시간이 빠른 순. 학생마다 <b>가장 좋은 기록</b>만 남고 도전 횟수가 쌓여요.${SHEET_URL ? '' : ' <b>(연습 모드: 이 기기 기록만)</b>'}</p>
       <div class="tabs">${classes.map(c => `<button class="tab ${c === T.cls ? 'on' : ''}" data-cls="${c}">${c.replace('-', '학년 ')}반 <span class="cnt">${cnt(c)}</span></button>`).join('')}<button class="tab ${all ? 'on' : ''}" data-cls="전체">전체 <span class="cnt">${T.rows.length}</span></button><button class="tab" id="tClsEdit" title="반 목록 설정">⚙️ 반 설정</button></div>
       <form id="tClsForm" class="row ${T.editCls ? '' : 'hidden'}" style="margin:-4px 0 12px;align-items:center"><input class="t" id="tClsIn" value="${esc(mine.join(', '))}" placeholder="수업하는 반: 예) 3-1, 3-2, 3-5" style="flex:4;font-size:15px;padding:9px"><button class="ghost" style="flex:1">저장</button></form>
@@ -412,7 +399,7 @@ function teacherInit() {
       </tbody></table></div>` : '<p class="small" style="padding:20px 0">아직 탈출한 학생이 없어요.</p>'}
       <div class="sec">
         <h3>📝 문제 바꾸기</h3>
-        <p class="small">지금 문제 ${qs.length}개${T.qs ? ' (교사가 바꾼 문제)' : ' (기본 문제)'} · 12개보다 많으면 학생마다 무작위로 12개가 나와요. 이미 시작한 학생은 원래 문제로 계속해요.</p>
+        <p class="small">지금 문제 ${qs.length}개${T.qs ? ' (교사가 바꾼 문제)' : ' (기본 문제)'} · ${TREASURE}개보다 많으면 학생마다 무작위로 ${TREASURE}개가 나와요. 이미 시작한 학생은 원래 문제로 계속해요.</p>
         <div class="qlist">${qs.map((q, i) => `<div>${i + 1}. ${esc(q.s).replace('___', '<b style="color:var(--gold)">' + esc(q.a) + '</b>')} <span class="small">(${esc(q.k || '')})</span></div>`).join('')}</div>
         <p class="small" style="margin-top:14px"><b>새 단원으로 바꾸는 법:</b> ① 아래 "프롬프트 복사" → ChatGPT나 Claude에 붙여넣고 맨 아래에 단어 목록을 붙여 보내기 → ② 나온 JSON을 아래 칸에 붙여넣기 → ③ 저장</p>
         <div class="btnrow"><button class="ghost" id="tPrompt">📋 프롬프트 복사</button></div>
@@ -445,7 +432,7 @@ function teacherInit() {
     $('#tPrompt').onclick = async () => {
       const p = `아래 영어 단어 목록으로 고등학생용 "빈칸 객관식" 문제를 만들어 줘.
 규칙:
-- 단어마다 1문제씩 만든다 (단어가 12개보다 적으면 같은 단어로 다른 예문을 더 만들어 12문제 이상이 되게).
+- 단어마다 1문제씩 만든다 (단어가 5개보다 적으면 같은 단어로 다른 예문을 더 만들어 5문제 이상이 되게).
 - 예문은 15단어 안팎의 자연스러운 영어 문장. 정답 단어 자리는 ___ (밑줄 3개)로 비운다.
 - 보기 4개 = 정답 + 같은 목록의 다른 단어 3개. 빈칸에 넣었을 때 정답 하나만 자연스럽게 되도록 고른다.
 - 정답과 보기는 예문에 들어갈 형태 그대로 쓴다 (예: concluded, laid).
@@ -470,7 +457,7 @@ function teacherInit() {
       } catch (e) { err.textContent = '저장하지 못했어요: ' + e.message; }
     };
     const rq = $('#tResetQ'); if (rq) rq.onclick = async () => {
-      if (!confirm('기본 문제(12단어)로 되돌릴까요?')) return;
+      if (!confirm('기본 문제(5단어)로 되돌릴까요?')) return;
       try {
         if (SHEET_URL) { const r = await call({action: 'qset', pw: T.pw, questions: null}); if (!r.ok) throw new Error(r.error); }
         else localStorage.removeItem(LOCAL_Q);
@@ -722,8 +709,7 @@ function gameInit() {
     cy(g, .01, .01, .45, MAT.black, 0, R.h - .45, 0, 4); sph(g, .07, MAT.bulb, 0, R.h - .52, 0);
     bx(g, .8, .7, .5, MAT.cardboard, 3.3, 0, 1.0); bx(g, .6, .5, .5, MAT.cardboard, 3.3, .7, 1.05, .3);
     spot(R, 'trunk', [1.2, .9, .9], [1.1, 0, 2.75], t => { trLid.rotation.x = -t * 1.25; trGlow.visible = t > .2; });
-    spot(R, 'barrel', [1.0, 1.25, 1.0], [-1.2, 0, 2.9]);
-    exit(R, 'lobby', V(2.6, 2.0, -2.0), '▲ 로비로 올라가기', 'Lobby', () => roomDone('basement') ? null : {short: '지하실 보물 2개를 먼저!', msg: '🔒 계단 위 문이 잠겨 있어요.<br>지하실의 보물 2개를 먼저 찾으세요!'});
+    exit(R, 'lobby', V(2.6, 2.0, -2.0), '▲ 로비로 올라가기', 'Lobby', () => roomDone('basement') ? null : {short: '지하실 보물을 먼저!', msg: '🔒 계단 위 문이 잠겨 있어요.<br>지하실의 보물을 먼저 찾으세요!'});
     R.startYaw = Math.PI;
   }
   /* 로비 */
@@ -758,10 +744,10 @@ function gameInit() {
     bx(ck, .4, .9, .02, MAT.glass, 0, .55, .23); cy(ck, .01, .01, .6, MAT.gold, 0, .8, .2, 6); const pend = add(ck, new THREE.CylinderGeometry(.1, .1, .02, 18), MAT.gold, 0, .78, .2); pend.rotation.x = Math.PI / 2;
     spot(R, 'clock', [1.0, 2.5, .9], [2.5, 0, -4.5]);
     // 초상화 + 소파
-    const pw = onWall(R, 'left', -1.4);
+    const pw = onWall(R, 'left', .5);
     bx(pw, 1.15, 1.45, .08, MAT.gold, 0, 1.55, .04); plane(pw, .92, 1.2, new THREE.MeshStandardMaterial({map: texPortrait, roughness: .8}), 0, 2.27, .09);
-    spot(R, 'portrait', [.5, 1.6, 1.3], [-4.7, 1.45, -1.4]);
-    const so = onWall(R, 'left', -1.4);
+    spot(R, 'portrait', [.5, 1.6, 1.3], [-4.7, 1.45, .5]);
+    const so = onWall(R, 'left', .5);
     bx(so, 2.0, .45, .8, MAT.red, 0, 0, .45); bx(so, 2.0, .7, .2, MAT.red, 0, .4, .12); bx(so, .2, .3, .8, MAT.red, -1, .4, .45); bx(so, .2, .3, .8, MAT.red, 1, .4, .45);
     plane(so, 1.6, .7, MAT.sheet, .1, .5, .82, -.4);
     // 샹들리에
@@ -776,7 +762,7 @@ function gameInit() {
     exit(R, 'basement', V(-4.25, 1.5, 2.6), '▼ 지하실', 'Basement');
     exit(R, 'kitchen', V(4.25, 1.5, -2.4), '▶ 주방', 'Kitchen');
     exit(R, 'bathroom', V(4.25, 1.5, 2.6), '▶ 화장실', 'Bathroom');
-    exit(R, 'outside', V(0, 1.7, 4.15), '🚪 현관문 · 탈출!', '밖으로 나가기', () => solvedCount() >= 12 ? null : {short: `보물 ${solvedCount()}/12 · 다 모으면 열려요`, msg: `🔒 현관문이 쇠사슬로 잠겨 있어요.<br>보물 12개를 모두 모아야 열려요. (지금 <b>${solvedCount()}/12</b>)`});
+    exit(R, 'outside', V(0, 1.7, 4.15), '🚪 현관문 · 탈출!', '밖으로 나가기', () => solvedCount() >= TREASURE ? null : {short: `보물 ${solvedCount()}/${TREASURE} · 다 모으면 열려요`, msg: `🔒 현관문이 쇠사슬로 잠겨 있어요.<br>보물 ${TREASURE}개를 모두 모아야 열려요. (지금 <b>${solvedCount()}/${TREASURE}</b>)`});
     R.startYaw = Math.PI;
   }
   /* 주방 */
@@ -809,7 +795,6 @@ function gameInit() {
     for (let k = 0; k < 2; k++) for (let j = 0; j < 3; j++) { const p = add(cb, new THREE.CylinderGeometry(.13, .13, .02, 18), MAT.white, -.35 + j * .35, 1.3 + k * .5 + .15, .2); p.rotation.x = Math.PI / 2 - .2; }
     const cbDoor = new THREE.Group(); cbDoor.position.set(-.6, 1.1, .52); cb.add(cbDoor);
     bx(cbDoor, 1.2, 1.1, .03, MAT.glass, .6, 0, 0); bx(cbDoor, 1.2, .05, .04, MAT.dark, .6, 0, 0); bx(cbDoor, 1.2, .05, .04, MAT.dark, .6, 1.05, 0); bx(cbDoor, .05, 1.1, .04, MAT.dark, .6, 0, 0);
-    spot(R, 'cupboard', [.8, 2.3, 1.4], [3.6, 0, -.6], t => { cbDoor.rotation.y = -t * 1.5; });
     // 냉장고
     bx(g, .8, 1.8, .7, plain(0xc8c2b0, {r: .5}), 3.4, 0, 2.9); bx(g, .05, .5, .05, MAT.metal, 3.05, 1.0, 2.52);
     exit(R, 'lobby', V(-3.3, 1.5, 1.0), '◀ 로비', 'Lobby');
@@ -825,11 +810,9 @@ function gameInit() {
     bx(tub, .05, .5, .05, MAT.metal, -.75, .67, -.35);
     plane(g, .7, 2.1, plain(0x7a8a6a, {r: 1, t: true, op: .75, side: THREE.DoubleSide}), -.15, 1.65, -1.52);
     cy(g, .012, .012, 2.0, MAT.metal, .6, 2.68, -1.52, 4).rotation.z = Math.PI / 2;
-    spot(R, 'tub', [2.0, .8, 1.0], [.6, 0, -1.95]);
     const sk = onWall(R, 'right', -.2);
     cy(sk, .08, .12, .8, enamel, 0, 0, .3, 12); bx(sk, .6, .14, .45, enamel, 0, .8, .25);
     bx(sk, .8, 1.0, .05, MAT.gold, 0, 1.25, .02); plane(sk, .68, .88, new THREE.MeshStandardMaterial({map: texMirror, roughness: .2, metalness: .3}), 0, 1.75, .05);
-    spot(R, 'mirror', [.6, 1.25, 1.0], [2.4, 1.0, -.2]);
     const tl = new THREE.Group(); tl.position.set(2.1, 0, 1.7); tl.rotation.y = -Math.PI / 2; g.add(tl);
     cy(tl, .17, .2, .4, enamel, 0, 0, 0, 14); bx(tl, .45, .45, .18, enamel, 0, .35, -.25);
     cy(g, .01, .01, .3, MAT.black, 0, R.h - .3, 0, 4); sph(g, .06, MAT.bulb, 0, R.h - .36, 0);
@@ -860,7 +843,6 @@ function gameInit() {
     bx(dk, .3, .13, .2, plain(0x6a3a20, {r: .5}), 0, .79, .05); const mbLid = lid(dk, .31, .04, .21, MAT.gold, 0, .92, .05);
     const dancer = cy(dk, .015, .03, .08, plain(0xf0d8e0), 0, .92, .05, 8); dancer.visible = false;
     R.flames = [candle(dk, -.45, .79, 0)];
-    spot(R, 'musicbox', [.6, .5, .6], [.6, .74, -3.6], t => { mbLid.rotation.x = -t * 1.6; dancer.visible = t > .3; });
     // 옷장
     const wd = onWall(R, 'right', 1.0);
     bx(wd, 1.5, 2.4, .65, MAT.dark, 0, 0, .33); bx(wd, 1.6, .12, .7, MAT.dark, 0, 2.4, .33);
@@ -869,44 +851,6 @@ function gameInit() {
     wdL.rotation.y = -.08;
     spot(R, 'wardrobe', [.9, 2.4, 1.6], [3.5, 0, 1.0], t => { wdL.rotation.y = -.08 - t * 1.3; wdR.rotation.y = t * 1.3; });
     exit(R, 'lobby', V(-2.4, 1.5, 3.3), '▼ 로비로 내려가기', 'Lobby');
-    exit(R, 'attic', V(2.8, 1.8, -2.4), '▲ 다락방', 'Attic');
-  }
-  /* 다락방 */
-  {
-    const R = makeRoom('attic', 5, {w: 8, d: 6, h: 2.8, floor: M(T.attic, 3, 2), ceil: M(T.attic, 3, 2), wall: (a, b) => M(T.attic, a / 2.6, b / 2.6), light: {c: 0xffa860, i: 9, p: [-1, 2.2, -.5]}});
-    const g = R.g; const rm = M(T.attic, 3, .6);
-    for (const s of [-1, 1]) { const p = plane(g, 8, 3.25, rm, 0, 2.1, s * 1.5, 0, 0); p.rotation.set(s * (Math.PI / 2 - .44) * -1 + (s > 0 ? Math.PI : 0), 0, 0); }
-    for (let x = -3.5; x <= 3.5; x += 1.4) for (const s of [-1, 1]) { const b = add(g, new THREE.BoxGeometry(.12, .14, 3.4), MAT.dark, x, 2.05, s * 1.5); b.rotation.x = s * .44; }
-    bx(g, 8, .16, .16, MAT.dark, 0, 2.7, 0);
-    // 바닥 뚜껑 + 사다리 끝
-    plane(g, .95, .95, MAT.void, 2.6, .014, 1.6, -Math.PI / 2);
-    bx(g, 1.05, .05, .08, MAT.dark, 2.6, 0, 1.12); bx(g, 1.05, .05, .08, MAT.dark, 2.6, 0, 2.08);
-    bx(g, .06, .7, .06, MAT.dark, 2.3, 0, 1.25); bx(g, .06, .7, .06, MAT.dark, 2.9, 0, 1.25);
-    // 둥근 창
-    const rw = onWall(R, 'left', 0);
-    add(rw, new THREE.CircleGeometry(.45, 24), MAT.moon, 0, 1.55, .02); const fr = add(rw, new THREE.TorusGeometry(.47, .05, 8, 28), MAT.dark, 0, 1.55, .04);
-    bx(rw, .9, .05, .05, MAT.dark, 0, 1.53, .05); bx(rw, .05, .9, .05, MAT.dark, 0, 1.1, .05);
-    // 흔들의자
-    const chr = new THREE.Group(); chr.position.set(-1.6, 0, -1.0); chr.rotation.y = .5; g.add(chr);
-    const rk = new THREE.Group(); chr.add(rk);
-    for (const x of [-.25, .25]) { const r = add(rk, new THREE.TorusGeometry(.6, .025, 6, 20, 1.2), MAT.dark, x, .62, 0); r.rotation.set(0, Math.PI / 2, Math.PI + .97); }
-    bx(rk, .58, .05, .5, MAT.dark, 0, .45, 0); bx(rk, .58, .75, .05, MAT.dark, 0, .48, -.26);
-    for (const x of [-.25, .25]) for (const z of [-.2, .2]) bx(rk, .04, .42, .04, MAT.dark, x, .05, z);
-    bx(rk, .45, .3, .04, MAT.red, 0, .7, -.22);
-    R.anims.push(t => { rk.rotation.x = Math.sin(t * 1.6) * .12; });
-    spot(R, 'chair', [.9, 1.3, .9], [-1.6, 0, -1.0]);
-    // 상자
-    const cht = new THREE.Group(); cht.position.set(1.7, 0, -2.2); g.add(cht);
-    bx(cht, .9, .45, .55, M(T.darkwood, .8, .4), 0, 0, 0); [-.3, .3].forEach(x => bx(cht, .05, .46, .57, MAT.gold, x, 0, 0));
-    const chLid = lid(cht, .92, .12, .57, M(T.darkwood, .8, .2), 0, .45, 0);
-    const chGlow = bx(cht, .75, .03, .4, new THREE.MeshBasicMaterial({color: 0xffd36a}), 0, .41, 0); chGlow.visible = false;
-    spot(R, 'chest', [1.1, .8, .8], [1.7, 0, -2.2], t => { chLid.rotation.x = -t * 1.3; chGlow.visible = t > .2; });
-    // 잡동사니
-    bx(g, .7, .55, .6, MAT.cardboard, -3.2, 0, 1.9, .2); bx(g, .55, .45, .5, MAT.cardboard, -3.1, .55, 1.95, -.3); bx(g, .6, .5, .5, MAT.cardboard, 3.3, 0, -.6);
-    bx(g, 1.1, .8, .6, plain(0x6e695c, {r: 1}), -1.2, 0, 2.45);
-    cy(g, .02, .02, 1.0, MAT.dark, -3.1, 0, -2.2, 6); add(g, new THREE.LatheGeometry([new THREE.Vector2(.0, 0), new THREE.Vector2(.2, .02), new THREE.Vector2(.17, .25), new THREE.Vector2(.22, .5), new THREE.Vector2(.12, .6), new THREE.Vector2(.0, .62)], 14), MAT.cloth, -3.1, 1.0, -2.2);
-    exit(R, 'bedroom', V(2.6, 1.3, 1.6), '▼ 방으로 내려가기', 'Bedroom');
-    R.startYaw = Math.PI;
   }
 
   /* ---------- 숨은 금화 (방마다 5개, 반짝이 표시 없음) ---------- */
@@ -916,9 +860,8 @@ function gameInit() {
     kitchen: [[-2.5, 1.0, -3.0], [3.4, 1.88, 2.9], [.9, .08, 1.0], [-3.0, 2.58, -3.3], [-.1, .98, 2.6]],
     bathroom: [[2.35, .88, 1.7], [-2.4, .08, -2.2], [-.2, .08, -1.25], [2.3, .08, .6], [-2.4, .08, 2.1]],
     bedroom: [[-3.65, .82, -1.0], [.9, .08, -3.5], [3.5, 2.6, 1.0], [-1.6, 1.13, -3.85], [3.6, .08, 3.6]],
-    attic: [[-3.1, 1.08, 1.95], [-3.7, .08, .6], [-1.2, .88, 2.45], [2.9, .08, -2.6], [3.3, .58, -.6]],
   };
-  const COIN_TOTAL = 30, HINT_COST = 3;
+  const COIN_TOTAL = Object.values(COIN_SPOTS).reduce((n, l) => n + l.length, 0), HINT_COST = 3;
   const coinGeo = new THREE.CylinderGeometry(.075, .075, .016, 20);
   const coinMat = new THREE.MeshStandardMaterial({color: 0xe8b73a, roughness: .25, metalness: .9, emissive: 0x6a4a08, emissiveIntensity: .6});
   const COINOBJ = {};
@@ -942,7 +885,7 @@ function gameInit() {
     updateHud();
     const n = coinCount();
     if (n === 1) toast(`🪙 금화를 주웠다!<br>금화 <b>${HINT_COST}개</b>로 문제에서 <b>힌트(오답 지우기)</b>를 쓸 수 있어요.<br><span style="font-size:14px;opacity:.8">집 안 곳곳에 ${COIN_TOTAL}개가 숨어 있어요.</span>`, 4200);
-    else if (n === COIN_TOTAL) toast('🏆 금화 30개를 모두 찾았어요! 보물 사냥꾼!', 3500);
+    else if (n === COIN_TOTAL) toast(`🏆 금화 ${COIN_TOTAL}개를 모두 찾았어요! 보물 사냥꾼!`, 3500);
     else if (COIN_SPOTS[curId].every((_, i) => S.coins[curId + i])) toast(`🪙 이 방의 금화를 모두 찾았어요! (${n}/${COIN_TOTAL})`);
   }
 
@@ -989,7 +932,7 @@ function gameInit() {
   }
   function drawQuiz() {
     const parts = esc(Q.q.s).split('___');
-    $('#qSent').innerHTML = parts[0] + `<span class="blank ${Q.done ? 'ok' : ''}">${Q.done ? esc(Q.q.a) : '&nbsp;'}</span>` + (parts.slice(1).join('___'));
+    $('#qSent').innerHTML = parts.length < 2 ? parts[0] : parts[0] + `<span class="blank ${Q.done ? 'ok' : ''}">${Q.done ? esc(Q.q.a) : '&nbsp;'}</span>` + (parts.slice(1).join('___'));
     $('#qChoices').innerHTML = Q.choices.map(c => `<button class="choice ${Q.wrong.has(c) ? 'no' : ''} ${Q.gone.has(c) ? 'gone' : ''} ${Q.done && c === Q.q.a ? 'yes' : ''}" data-c="${esc(c)}" ${Q.wrong.has(c) || Q.gone.has(c) || Q.done ? 'disabled' : ''}>${esc(c)}</button>`).join('');
     const left = Q.choices.filter(c => c !== Q.q.a && !Q.wrong.has(c) && !Q.gone.has(c)).length;
     $('#qCoins').textContent = `가진 금화 🪙 ${coinLeft()}개`;
@@ -1010,7 +953,7 @@ function gameInit() {
     const c = b.dataset.c;
     if (c === Q.q.a) {
       Q.done = true; sfx.right(); drawQuiz();
-      $('#qMean').innerHTML = `<b>${esc(Q.q.a)}</b> = ${esc(Q.q.k || '')}`;
+      $('#qMean').innerHTML = (Q.q.k ? `<b>${esc(Q.q.a)}</b> = ${esc(Q.q.k)}` : `정답: <b>${esc(Q.q.a)}</b>`);
       const id = Q.id;
       S.solved[id] = true; save(); updateHud();
       setTimeout(() => { $('#quiz').classList.add('hidden'); $('#qMean').innerHTML = ''; Q = null; revealItem(id); }, 1300);
@@ -1031,13 +974,13 @@ function gameInit() {
     const josa = last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 ? '을' : '를';
     $('#gIcon').textContent = sp.item; $('#gName').textContent = sp.iname + josa + ' 찾았다!';
     const n = solvedCount();
-    $('#gSub').innerHTML = n >= 12 ? '🔓 철컥! 어디선가 자물쇠 풀리는 소리가 들렸다…<br><b>로비의 현관문</b>으로 가세요!' : roomDone(sp.room) ? `이 방의 보물을 모두 찾았어요! (${n}/12)` : `보물 ${n}/12`;
+    $('#gSub').innerHTML = n >= TREASURE ? '🔓 철컥! 어디선가 자물쇠 풀리는 소리가 들렸다…<br><b>로비의 현관문</b>으로 가세요!' : roomDone(sp.room) ? `이 방의 보물을 모두 찾았어요! (${n}/${TREASURE})` : `보물 ${n}/${TREASURE}`;
     $('#getItem').classList.remove('hidden');
     updateInv(id);
     refreshExits();
-    if (n >= 12) { sfx.unlock(); rooms.lobby.front.chains.visible = false; }
+    if (n >= TREASURE) { sfx.unlock(); rooms.lobby.front.chains.visible = false; }
   }
-  $('#gOk').onclick = () => { $('#getItem').classList.add('hidden'); if (curId === 'basement' && roomDone('basement') && solvedCount() === 2) toast('🔓 계단 위 문이 열렸어요! <b>▲ 로비로 올라가기</b>를 눌러 보세요.', 3500); };
+  $('#gOk').onclick = () => { $('#getItem').classList.add('hidden'); if (curId === 'basement' && roomDone('basement') && solvedCount() === 1) toast('🔓 계단 위 문이 열렸어요! <b>▲ 로비로 올라가기</b>를 눌러 보세요.', 3500); };
 
   /* ---------- 탈출 ---------- */
   async function escapeHouse() {
@@ -1092,7 +1035,7 @@ function gameInit() {
     $('#eWho').textContent = `${S.no} ${S.name}`;
     $('#eTime').textContent = fmtTime(S.ms); $('#eMiss').textContent = S.mistakes + '번';
     $('#eCoins').textContent = `${coinCount()}/${COIN_TOTAL}`; $('#eCoinsSub').textContent = S.hints ? `찾은 금화 · 힌트 ${S.hints}번` : '찾은 금화';
-    $('#eReview').innerHTML = '<b style="display:block;margin-bottom:4px;column-span:all">오늘의 단어</b>' + [...new Map(S.qs.map(q => [q.a, q])).values()].map(q => `<div><b>${esc(q.a)}</b> ${esc(q.k || '')}</div>`).join('');
+    $('#eReview').innerHTML = '<b style="display:block;margin-bottom:4px;column-span:all">오늘의 정답</b>' + [...new Map(S.qs.map(q => [q.a, q])).values()].map(q => `<div><b>${esc(q.a)}</b> ${esc(q.k || '')}</div>`).join('');
     $('#end').classList.remove('hidden');
     if (S.result) drawResult(); else submitRecord();
   }
@@ -1177,7 +1120,7 @@ function gameInit() {
 
   /* ---------- 시작 ---------- */
   function newState(no, name, qs) {
-    const pick = shuffle(qs.map((_, i) => i)).slice(0, 12).map(i => qs[i]);
+    const pick = shuffle(qs.map((_, i) => i)).slice(0, TREASURE).map(i => qs[i]);
     return {no, name, qs: pick, started: 0, room: 'basement', solved: {}, coins: {}, spent: 0, hints: 0, mistakes: 0, done: false, ms: 0};
   }
   async function fetchQuestions() {
@@ -1188,7 +1131,7 @@ function gameInit() {
   function applySolvedVisuals() {
     for (const id of Object.keys(S.solved)) { const o = SPOTOBJ[id]; if (!o) continue; o.sp.visible = false; o.hit.userData.kind = 'done'; o.open && o.open(1); }
     for (const id of Object.keys(S.coins || {})) { const o = COINOBJ[id]; if (o) { o.m.visible = false; o.hit.userData.kind = 'done'; } }
-    rooms.lobby.front.chains.visible = solvedCount() < 12;
+    rooms.lobby.front.chains.visible = solvedCount() < TREASURE;
     refreshExits();
   }
   function begin() {
@@ -1208,7 +1151,7 @@ function gameInit() {
   S = load();
   if (S && S.no) {
     $('#formNew').classList.add('hidden'); $('#formResume').classList.remove('hidden');
-    $('#resumeInfo').innerHTML = S.done ? `<b>${esc(S.no)} ${esc(S.name)}</b> — 이미 탈출했어요! (실수 ${S.mistakes} · ${fmtTime(S.ms)})` : `<b>${esc(S.no)} ${esc(S.name)}</b> — 보물 ${solvedCount()}/12 · 실수 ${S.mistakes} · ${fmtTime(Date.now() - S.started)} 지남<br><span class="small">시간은 처음 시작한 때부터 계속 흘러요.</span>`;
+    $('#resumeInfo').innerHTML = S.done ? `<b>${esc(S.no)} ${esc(S.name)}</b> — 이미 탈출했어요! (실수 ${S.mistakes} · ${fmtTime(S.ms)})` : `<b>${esc(S.no)} ${esc(S.name)}</b> — 보물 ${solvedCount()}/${TREASURE} · 실수 ${S.mistakes} · ${fmtTime(Date.now() - S.started)} 지남<br><span class="small">시간은 처음 시작한 때부터 계속 흘러요.</span>`;
     $('#bResume').textContent = S.done ? '🏆 결과 보기' : '▶ 이어서 탈출하기';
   }
   $('#start').classList.remove('hidden');
