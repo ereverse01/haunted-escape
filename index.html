@@ -1070,6 +1070,16 @@ function gameInit() {
   let drag = null;
   function pick(e) {
     const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    // 반짝이 근처를 누르면 그 물건을 선택 (손가락이 굵어도 잘 눌리게)
+    let best = null, bd = 56;
+    for (const o of cur.spots) {
+      if (!o.sp.visible || o.hit.userData.kind === 'done') continue;
+      const w = o.sp.getWorldPosition(new THREE.Vector3()).project(camera);
+      if (w.z > 1) continue;
+      const d = Math.hypot((w.x + 1) / 2 * r.width - (e.clientX - r.left), (1 - w.y) / 2 * r.height - (e.clientY - r.top));
+      if (d < bd) { bd = d; best = o; }
+    }
+    if (best) return best.hit.userData;
     ray.setFromCamera(ndc, camera);
     const hits = ray.intersectObjects(cur.hits, false).filter(h => h.object.userData.kind !== 'done');
     return hits[0]?.object.userData || null;
@@ -1078,7 +1088,7 @@ function gameInit() {
   canvas.addEventListener('pointermove', e => {
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.moved && Math.hypot(dx, dy) > 8) drag.moved = true;
+      if (!drag.moved && Math.hypot(dx, dy) > (e.pointerType === 'mouse' ? 8 : 16)) drag.moved = true;
       if (drag.moved) { const k = 2.4 / Math.max(innerWidth, 600); yaw = drag.yaw + dx * k; pitch = Math.max(-.55, Math.min(.5, drag.pitch + dy * k)); hideHint(); }
     } else if (started && !busy && e.pointerType === 'mouse') canvas.style.cursor = pick(e) ? 'pointer' : 'grab';
   });
